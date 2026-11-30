@@ -201,7 +201,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V120",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V121",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -220,6 +220,8 @@ const PROV_RX=/CHICLAYO|AREQUIPA|PIURA|CUSCO|HUANCAYO|CHIMBOTE|HUACHO|HUAURA|HUA
 const TAR_LIMA={"MONO 750MBPS":109,"MONO 850MBPS":119,"MONO 1000MBPS":139,"750MBPS + WINTV L1MAX PREMIUM":119.9,"850MBPS + WINTV L1MAX PREMIUM":129.9,"1000MBPS + WINTV L1MAX PREMIUM":149.9,"750MBPS + WINTV PREMIUM":109.9,"1000MBPS + WINTV PREMIUM":139.9,"500MBPS + WINTV PREMIUM":99.9,"850MBPS + DGO HOGAR":139.9,"1000MBPS + DGO HOGAR":159.9,"1000MBPS + DGO FULL":179.9,"GAMER PRO 1000":159},PLAN_PROV=new Set(["550MBPS + WINTV PREMIUM","350MBPS + FONOWIN"]);
 function lugarPlan(r){const p=String(r.plan||"").toUpperCase().trim(),pr=parseFloat(String(r.precio_regular||"").replace(",","."));
  if(PLAN_PROV.has(p))return"P";if(TAR_LIMA[p]&&pr>0)return pr<TAR_LIMA[p]-0.5?"P":"L";return null}
+// V121: una venta INSTALADA (o PROGRAMADA con fecha) cuenta en el mes en que se instala, no en el que se vendió
+function mesCuenta(r){return(r.estado=="instalada"||r.estado=="programada")&&r.fecha_inst?String(r.fecha_inst).slice(0,7):r.mes}
 function lugarDe(r){const lp=lugarPlan(r);if(lp)return lp;return lugarDist(r)}
 function lugarDist(r){const d=String(r.distrito||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
  if(d){if(PROV_RX.test(d))return"P";const b=d.replace(/\s*-\s*LIMA$/,"").replace(/^DISTRITO DE /,"");if(LIMA_D.has(b)||LIMA_D.has(d))return"L";if([...LIMA_D].some(x=>x.length>5&&d.includes(x)))return"L"}
@@ -229,12 +231,12 @@ function cenEq(q){const C={"GRUPO JM":["#FFF1E6","#C2410C"],"EQUIPO A&P":["#ECFD
 function cenColor(n){const P=["#0B8F5F","#2F80ED","#7C3AED","#D97706","#DB2777","#0E7490","#4F46E5","#B45309"];let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return P[h%P.length]}
 async function vCentral(){let R,A,AL,S;
  try{[R,A,AL,S]=await Promise.all([
-  allT("registro_ventas","doc,mes,fecha_registro,fecha_txt,cliente,distrito,plan,plan_hoja,precio_regular,precio_promo,status_txt,estado,asesor_id,equipo,en_hoja,lat,lng","doc"),
+  allT("registro_ventas","doc,mes,fecha_registro,fecha_txt,cliente,distrito,plan,plan_hoja,precio_regular,precio_promo,status_txt,estado,asesor_id,equipo,en_hoja,lat,lng,fecha_inst","doc"),
   allT("asesores","id,nombre,activo,codigo,alias","nombre"),
   sb.from("registro_alertas").select("id,at,tipo,doc,detalle").eq("resuelta",false).order("at",{ascending:false}).limit(200).then(r=>{if(r.error)throw r.error;return r.data||[]}),
   sb.from("sync_central").select("*").eq("id",1).then(r=>(r.data||[])[0]||null)])}
  catch(x){return`<div class=cd><b>No se pudo leer la base central.</b><p class=mu>${e(x.message||x)}</p></div>`}
- R=R.filter(r=>r.en_hoja);const AN={};A.forEach(a=>AN[a.id]=a.nombre);CE.d={R,AN};
+ R=R.filter(r=>r.en_hoja).map(r=>({...r,mesv:r.mes,mes:mesCuenta(r)}));const AN={};A.forEach(a=>AN[a.id]=a.nombre);CE.d={R,AN};
  const meses=[...new Set(R.map(r=>r.mes))].sort().reverse();if(!CE.mes||!meses.includes(CE.mes))CE.mes=meses.includes(T.slice(0,7))?T.slice(0,7):(meses[0]||T.slice(0,7));
  let MT={};try{const{data}=await sb.from("metas").select("asesor_id,meta").eq("mes",CE.mes);(data||[]).forEach(m=>MT[m.asesor_id]=m.meta)}catch(_){}CE.A=A;
  const M=R.filter(r=>r.mes==CE.mes),cnt=L=>{const o={total:L.length};Object.keys(CEST).forEach(k=>o[k]=L.filter(r=>r.estado==k).length);o.iL=L.filter(r=>r.estado=="instalada"&&lugarDe(r)=="L").length;o.iP=o.instalada-o.iL;return o},tot=cnt(M);
@@ -1248,14 +1250,14 @@ async function rkFijar(id,v){const r=await sb.rpc("crm_nivel_fijar",{p_asesor:id
 function rkRd(){const b=document.getElementById("lsb");if(!b||LV.v!="ranking")return;
  const P={TOP:["#DCF5E5","#1F6B3A","⭐ TOP"],MEDIO:["#E6F1FB","#0C447C","MEDIO"],DESARROLLO:["#ECEDEF","#4B5563","EN DESARROLLO"]};
  const pill=n=>{const c=P[n]||P.DESARROLLO;return`<span style="background:${c[0]};color:${c[1]};font-weight:700;border-radius:8px;padding:2px 10px;font-size:12px;white-space:nowrap">${c[2]}</span>`};
- let h=lsTabs()+`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>🏆 Ranking TOPS · el nivel usa los últimos 30 días para no reiniciarse el día 1</b><button class=g style="width:auto;margin:0" onclick="rkCargar()">↻</button></div>
- <p class=mu style="margin:6px 0 0">${pill("TOP")} 15 o más instaladas · ${pill("MEDIO")} 5 a 14 · ${pill("DESARROLLO")} menos de 5. Sale de la hoja de ventas y se recalcula cada mañana.<br>Los leads <b>potenciales</b> (con cobertura, con dirección / coordenadas / DNI, o "Tiene ficha") van primero a un <b>TOP</b> conectado; si en 2 min no hay TOP libre pasan a un MEDIO y a los 4 min a cualquiera.</p></div>`;
+ let h=lsTabs()+`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>🏆 Ranking TOPS · por instaladas del mes (cuenta el mes en que se instaló)</b><button class=g style="width:auto;margin:0" onclick="rkCargar()">↻</button></div>
+ <p class=mu style="margin:6px 0 0">${pill("TOP")} va en ritmo de la meta de 35 instaladas (hoy: <b>${RK.d&&RK.d[0]?RK.d[0].ritmo:"—"}</b> o más) · ${pill("MEDIO")} la mitad del ritmo · ${pill("DESARROLLO")} menos. Cada equipo tiene siempre su TOP: si nadie llega al ritmo, su mejor asesor es TOP. Se recalcula cada hora.<br>Los leads <b>potenciales</b> (con cobertura, con dirección / coordenadas / DNI, o "Tiene ficha") van primero a un <b>TOP</b> conectado; si en 2 min no hay TOP libre pasan a un MEDIO y a los 4 min a cualquiera.</p></div>`;
  if(RK.load&&!RK.d){b.innerHTML=h+`<div class=cd>Cargando…</div>`;return}
  if(!RK.d||RK.d.err){b.innerHTML=h+`<div class=cd>No se pudo leer: ${e((RK.d||{}).err||"")}</div>`;return}
  const mx=Math.max(1,...RK.d.map(x=>x.inst||0));
- h+=`<div class=cd style="padding:8px 12px"><table class=rt style="width:100%"><tr><th style="text-align:left">Asesor</th><th>Grupo</th><th>Instaladas del mes</th><th style="text-align:left">Instaladas 30 días (nivel)</th><th>Ventas</th><th>% instala</th><th>Potenciales hoy</th><th>Nivel</th><th>Ajuste</th></tr>${RK.d.map(x=>{const pc=x.ven?Math.round(x.inst*100/x.ven):0;
+ h+=`<div class=cd style="padding:8px 12px"><table class=rt style="width:100%"><tr><th style="text-align:left">Asesor</th><th>Grupo</th><th>Instaladas del mes</th><th style="text-align:left">Ritmo de meta</th><th>Ventas</th><th>% instala</th><th>Potenciales hoy</th><th>Nivel</th><th>Ajuste</th></tr>${RK.d.map(x=>{const pc=x.ven?Math.round(x.inst*100/x.ven):0;
   return`<tr><td data-l="Asesor"><b>${e(x.n)}</b> ${x.on?'<span title="Conectado" style="color:#16A34A">●</span>':''}</td><td data-l="Grupo" style="text-align:center">${e(x.eq||"")}</td>
-  <td data-l="Instaladas del mes" style="text-align:center;font-weight:800;color:#0B8F5F">${x.mes!=null?x.mes:"—"}</td><td data-l="Instaladas 30 días"><span style="display:inline-block;height:8px;border-radius:4px;background:${x.niv=="TOP"?"#97C459":x.niv=="MEDIO"?"#85B7EB":"#B4B2A9"};width:${Math.round((x.inst||0)*90/mx)}px;vertical-align:middle"></span> <b>${x.inst||0}</b></td>
+  <td data-l="Instaladas del mes" style="text-align:center;font-weight:800;color:#0B8F5F">${x.mes!=null?x.mes:"—"}</td><td data-l="Ritmo de meta"><span style="display:inline-block;height:8px;border-radius:4px;background:${x.niv=="TOP"?"#97C459":x.niv=="MEDIO"?"#85B7EB":"#B4B2A9"};width:${Math.round((x.inst||0)*90/mx)}px;vertical-align:middle"></span> <b>${x.inst||0}</b> <span class=mu>/ ${x.ritmo}</span></td>
   <td data-l="Ventas" style="text-align:center">${x.ven||0}</td><td data-l="% instala" style="text-align:center">${pc}%</td><td data-l="Potenciales hoy" style="text-align:center">${x.pot_hoy||0}</td>
   <td data-l="Nivel" style="text-align:center">${pill(x.niv)}${x.fijo?'<div class=mu style="font-size:11px">fijado a mano</div>':''}</td>
   <td data-l="Ajuste" style="text-align:center"><select style="width:auto;margin:0;padding:3px 6px;font-size:12px" onchange="rkFijar('${x.id}',this.value)">${[["AUTO","Automático"],["TOP","Fijar TOP"],["MEDIO","Fijar MEDIO"],["DESARROLLO","Fijar DESARROLLO"]].map(([v,t])=>`<option value="${v}" ${(x.fijo||"AUTO")==v?"selected":""}>${t}</option>`).join("")}</select></td></tr>`}).join("")}</table></div>`;
