@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V126",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V127",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -2858,4 +2858,76 @@ function mobTablas(){if(!matchMedia("(max-width:640px)").matches)return;document
 (()=>{let tq=0;const go=()=>{clearTimeout(tq);tq=setTimeout(mobTablas,40)};const st=()=>{const m=document.getElementById("m");if(!m)return setTimeout(st,300);new MutationObserver(go).observe(m,{childList:true,subtree:true})};st();addEventListener("resize",go)})();
 
 init();
-</script></body></html>
+</script><style id=temporada-css>
+/* ===== V127 TEMAS DE TEMPORADA (se activan solos por fecha, en todos los dispositivos) ===== */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+#fx .cp{position:absolute;top:-34px;animation:fxCae linear infinite;will-change:transform}
+#fx .cp.nv{color:#fff;text-shadow:0 0 4px #60A5FA,0 0 1px #1E3A8A}
+@keyframes fxCae{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(26px,52vh) rotate(180deg)}100%{transform:translate(-10px,108vh) rotate(360deg)}}
+#fxBan{position:relative;overflow:hidden;border-radius:16px;margin:0 0 14px;padding:13px 160px 13px 18px;color:#fff;font-weight:800;font-size:18px;background-size:220% 220%!important;animation:fxGrad 8s ease infinite;box-shadow:0 6px 18px #0002}
+@keyframes fxGrad{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+#fxBan small{display:block;font-weight:500;font-size:12.5px;color:#fff!important;opacity:.95;position:relative;z-index:1}
+#fxBan .em{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:32px;display:flex;gap:10px;z-index:1}
+#fxBan .em span{display:inline-block;animation:fxSalta 1.4s ease-in-out infinite}
+#fxBan .em span:nth-child(2){animation-delay:.2s}#fxBan .em span:nth-child(3){animation-delay:.4s}
+@keyframes fxSalta{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+#fxBan::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,#ffffff55 50%,transparent 60%);background-size:250% 100%;animation:fxBrillo 3.5s linear infinite}
+@keyframes fxBrillo{from{background-position:150% 0}to{background-position:-100% 0}}
+body.fx-capa #m .cd{position:relative}
+body.fx-capa #m .cd::before{content:"";position:absolute;left:-2px;right:-2px;top:-7px;height:16px;border-radius:14px 14px 0 0;pointer-events:none;z-index:1;
+ background:radial-gradient(circle at 12px 0,#fff 9px,transparent 10px) 0 0/34px 16px repeat-x,linear-gradient(#fff,#fff) 0 0/100% 6px no-repeat;filter:drop-shadow(0 2px 1px #cbd5e1)}
+body.fx-gui .tp{padding-top:calc(30px + env(safe-area-inset-top))!important}body.fx-gui #sd{padding-top:calc(34px + env(safe-area-inset-top))!important}
+#fxGui{position:fixed;left:0;right:0;top:0;height:40px;z-index:41;pointer-events:none;display:none}
+body.fx-gui #fxGui{display:block}
+#fxGui .rama{position:absolute;left:0;right:0;top:0;height:18px;background:radial-gradient(ellipse at 50% 0,var(--g1) 0 60%,transparent 62%) 0 0/26px 18px repeat-x,radial-gradient(ellipse at 50% 0,var(--g2) 0 55%,transparent 57%) 13px 3px/26px 15px repeat-x}
+#fxGui .bola{position:absolute;top:12px;width:14px;height:14px;border-radius:50%;transform-origin:50% -10px;animation:fxMece 2.4s ease-in-out infinite;box-shadow:inset -3px -3px 0 #0003,0 0 8px currentColor}
+#fxGui .bola::before{content:"";position:absolute;left:6px;top:-9px;width:2px;height:9px;background:#A16207}
+@keyframes fxMece{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+#fxTri{position:fixed;top:20%;left:-300px;z-index:36;pointer-events:none;font-size:40px;white-space:nowrap;animation:fxVuela 16s linear infinite;filter:drop-shadow(0 4px 4px #0003)}
+@keyframes fxVuela{0%{transform:translate(0,0)}25%{transform:translate(35vw,-30px)}50%{transform:translate(70vw,10px)}62%,100%{transform:translate(calc(100vw + 320px),-40px)}}
+#fxArb{text-align:center;font-size:42px;margin:6px 0 2px;position:relative;line-height:1.1}
+#fxArb b{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:18px;animation:fxTitila 1s ease-in-out infinite}
+@keyframes fxTitila{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.5;transform:translateX(-50%) scale(.75)}}
+#fxArb small{display:block;font-size:11px;color:#fff;opacity:.85;font-weight:600}
+#fxArb span{display:inline-block;animation:fxSalta 2s ease-in-out infinite}
+@media(max-width:640px){#fxBan{font-size:15px;padding:11px 14px}#fxBan .em{position:static;transform:none;margin-top:5px;font-size:24px}#fx .cp{font-size:80%}#fxTri{font-size:30px}}
+@media(prefers-reduced-motion:reduce){#fx .cp,#fxBan,#fxBan .em span,#fxBan::after,#fxGui .bola,#fxTri,#fxArb b,#fxArb span{animation-play-state:running!important}}
+</style>
+<div id=fx></div><div id=fxGui><div class=rama></div></div>
+<script>
+// ===== V127 TEMAS DE TEMPORADA =====
+function fxPascua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e2=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e2+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),dy=((h+l-7*m+114)%31)+1;return new Date(Date.UTC(y,mo-1,dy))}
+function fxNdom(y,mo,n,dow){const d=new Date(Date.UTC(y,mo,1));let c=0;while(true){if(d.getUTCDay()==dow&&++c==n)return d;d.setUTCDate(d.getUTCDate()+1)}}
+function fxTemas(y){const D=(m,d)=>new Date(Date.UTC(y,m-1,d)),mas=(d,n)=>new Date(d.getTime()+n*864e5),P=fxPascua(y),MA=fxNdom(y,4,2,0),PA=fxNdom(y,5,3,0),BF=mas(fxNdom(y,10,4,4),1);
+ const NAV={g1:"#166534",g2:"#15803D",bolas:["#EF4444","#FACC15","#3B82F6","#E5E7EB","#A855F7"]};
+ return[
+ {id:"anio",a:D(1,1),b:D(1,2),t:`🎆 ¡Feliz Año Nuevo ${y}, equipo JM!`,s:"Arrancamos el año con todo 🚀",em:["🥂","🎉","✨"],ll:["✨","🎉","🎊","⭐"],gr:"linear-gradient(120deg,#78350F,#B45309 35%,#111827 70%,#78350F)",gui:{g1:"#B45309",g2:"#F59E0B",bolas:["#FACC15","#F3F4F6","#F59E0B"]},arb:"🎆",arbt:"¡Feliz año!"},
+ {id:"anio2",a:D(12,27),b:D(12,31),t:`🎆 ¡Se viene el ${y+1}, equipo JM!`,s:"Cerremos el año con todo 🚀",em:["🥂","🎉","✨"],ll:["✨","🎉","🎊","⭐"],gr:"linear-gradient(120deg,#78350F,#B45309 35%,#111827 70%,#78350F)",gui:{g1:"#B45309",g2:"#F59E0B",bolas:["#FACC15","#F3F4F6","#F59E0B"]},arb:"🎆",arbt:"¡Feliz año!"},
+ {id:"navidad",a:D(12,1),b:D(12,26),t:"🎄 ¡Felices fiestas, equipo JM!",s:"Ho ho ho… ¡vamos por la sobre-meta de diciembre! 🎁",em:["🎅","🎁","⛄"],ll:["❄","❅","❆","❄","🎁","⭐","❄","🔔"],nieve:1,capa:1,gr:"linear-gradient(120deg,#B91C1C,#DC2626 35%,#15803D 65%,#166534)",gui:NAV,tri:"🦌🦌🛷🎅",arb:"🎄<b>⭐</b>",arbt:"¡Felices fiestas!"},
+ {id:"carnaval",a:mas(P,-49),b:mas(P,-47),t:"🎭 ¡Feliz Carnaval, equipo!",s:"Cuidado con los globos 💦",em:["🎭","🎈","💦"],ll:["🎈","🎊","💦","🎭"],gr:"linear-gradient(120deg,#7C3AED,#DB2777 40%,#F59E0B 75%,#10B981)"},
+ {id:"semanasanta",a:mas(P,-7),b:P,t:"🕊️ Semana Santa",s:"Que sea una semana de paz y buenas ventas",em:["🕊️","🌿","✨"],ll:["🕊️","🌿"],gr:"linear-gradient(120deg,#6D28D9,#8B5CF6 50%,#A78BFA)"},
+ {id:"sanvalentin",a:D(2,10),b:D(2,14),t:"💘 ¡Feliz San Valentín, equipo!",s:"Hoy se vende con amor 💖",em:["💘","🌹","💝"],ll:["💖","💘","💕","🌹"],gr:"linear-gradient(120deg,#BE185D,#EC4899 50%,#F43F5E)"},
+ {id:"mujer",a:D(3,8),b:D(3,8),t:"🌷 ¡Feliz Día de la Mujer!",s:"Gracias a todas las que hacen grande a este equipo 💜",em:["🌷","💜","🌸"],ll:["🌷","🌸","💜"],gr:"linear-gradient(120deg,#7E22CE,#A855F7 50%,#EC4899)"},
+ {id:"trabajo",a:D(5,1),b:D(5,1),t:"💪 ¡Feliz Día del Trabajador!",s:"Gracias por el esfuerzo de cada día",em:["💪","🛠️","⭐"],ll:["⭐","💪","✨"],gr:"linear-gradient(120deg,#1D4ED8,#2563EB 50%,#0EA5E9)"},
+ {id:"madre",a:mas(MA,-6),b:MA,t:"💐 ¡Feliz Día de la Madre!",s:"Un abrazo enorme a todas las mamás del equipo 💖",em:["💐","💖","🌹"],ll:["💐","🌸","💖","🌷"],gr:"linear-gradient(120deg,#BE185D,#F472B6 50%,#FB7185)"},
+ {id:"padre",a:mas(PA,-6),b:PA,t:"👔 ¡Feliz Día del Padre!",s:"Un saludo a todos los papás del equipo 🏆",em:["👔","🏆","💙"],ll:["⭐","💙","🏆"],gr:"linear-gradient(120deg,#0C4A6E,#0369A1 50%,#0EA5E9)"},
+ {id:"intiraymi",a:D(6,24),b:D(6,24),t:"🌞 ¡Feliz Inti Raymi y San Juan!",s:"Que no falte el juane 🍃",em:["🌞","🍃","🎉"],ll:["🌞","✨","🍃"],gr:"linear-gradient(120deg,#B45309,#F59E0B 50%,#FACC15)"},
+ {id:"patrias",a:D(7,15),b:D(7,31),t:"🇵🇪 ¡Felices Fiestas Patrias!",s:"¡Arriba Perú! Vamos con todo este mes",em:["🇵🇪","🎉","🎆"],ll:["🇵🇪","🎉","✨","🎆"],gr:"linear-gradient(120deg,#B91C1C,#DC2626 35%,#F3F4F6 50%,#DC2626 65%,#B91C1C)",gui:{g1:"#B91C1C",g2:"#DC2626",bolas:["#fff","#DC2626"]},arb:"🇵🇪",arbt:"¡Viva el Perú!"},
+ {id:"santarosa",a:D(8,30),b:D(8,30),t:"🌹 Día de Santa Rosa de Lima",s:"Feriado en Perú",em:["🌹","🙏","✨"],ll:["🌹","✨"],gr:"linear-gradient(120deg,#9F1239,#E11D48 50%,#FB7185)"},
+ {id:"primavera",a:D(9,23),b:D(10,1),t:"🌸 ¡Llegó la primavera!",s:"Florecen las ventas 🌼",em:["🌸","🦋","🌼"],ll:["🌸","🌼","🦋","🌷"],gr:"linear-gradient(120deg,#15803D,#22C55E 50%,#F472B6)"},
+ {id:"octubre",a:D(10,25),b:D(10,31),t:"🎃 Halloween y 🎸 Canción Criolla",s:"Dulce o truco… ¡o una venta más! 🍬",em:["🎃","🎸","👻"],ll:["🎃","👻","🦇","🍬","🎸"],gr:"linear-gradient(120deg,#7C2D12,#EA580C 45%,#111827)"},
+ {id:"blackfriday",a:mas(BF,-4),b:mas(BF,3),t:"🏷️ ¡Semana del Black Friday!",s:"Aprovecha: todos están buscando ofertas 🔥",em:["🏷️","🔥","🛒"],ll:["🏷️","🔥","💸","⭐"],gr:"linear-gradient(120deg,#000,#1F2937 50%,#F59E0B)"},
+ {id:"verano",a:D(1,3),b:D(3,20),t:"☀️ ¡Temporada de verano!",s:"Calor, playa… ¡y muchas instaladas! 🏖️",em:["☀️","🏖️","🍹"],ll:["☀️","🌴","🌊","🍉"],gr:"linear-gradient(120deg,#0369A1,#0EA5E9 45%,#F59E0B 85%)",arb:"🌴",arbt:"¡Verano!"}]}
+function fxTemaHoy(){const n=new Date(Date.now()-5*36e5),y=n.getUTCFullYear(),d=new Date(Date.UTC(y,n.getUTCMonth(),n.getUTCDate())).getTime();return fxTemas(y).find(t=>d>=t.a.getTime()&&d<=t.b.getTime())||null}
+let FXT=null;
+function fxBanner(){const t=FXT,m=document.getElementById("m");if(!t||!m||!m.firstElementChild||document.getElementById("fxBan"))return;
+ m.insertAdjacentHTML("afterbegin",`<div id=fxBan style="background:${t.gr}">${t.t}<small>${t.s}</small><div class=em>${t.em.map(x=>`<span>${x}</span>`).join("")}</div></div>`)}
+function fxArbol(){const t=FXT;if(!t||!t.arb)return;const nv=document.getElementById("nv");if(nv&&!document.getElementById("fxArb"))nv.insertAdjacentHTML("afterend",`<div id=fxArb><span>${t.arb}</span><small>${t.arbt||""}</small></div>`)}
+function fxIniciar(){FXT=fxTemaHoy();if(!FXT)return;const t=FXT,f=document.getElementById("fx");document.body.classList.add("fx-on","fx-"+t.id);if(t.capa)document.body.classList.add("fx-capa");
+ const n=innerWidth<640?24:40;let h="";for(let i=0;i<n;i++){const c=t.ll[i%t.ll.length],nv=t.nieve&&/[❄❅❆]/.test(c),s=(nv?12:16)+Math.random()*14,du=10+Math.random()*9;h+=`<span class="cp${nv?" nv":""}" style="left:${Math.random()*100}%;font-size:${s}px;animation-duration:${du}s;animation-delay:-${Math.random()*du}s;opacity:${.75+Math.random()*.25}">${c}</span>`}f.innerHTML=h;
+ if(t.gui){document.body.classList.add("fx-gui");const g=document.getElementById("fxGui");g.style.setProperty("--g1",t.gui.g1);g.style.setProperty("--g2",t.gui.g2);let b="";for(let x=20,k=0;x<Math.max(innerWidth,1400);x+=46,k++)b+=`<div class=bola style="left:${x}px;background:${t.gui.bolas[k%t.gui.bolas.length]};color:${t.gui.bolas[k%t.gui.bolas.length]};animation-delay:-${Math.random()*2}s"></div>`;g.insertAdjacentHTML("beforeend",b)}
+ if(t.tri)document.body.insertAdjacentHTML("beforeend",`<div id=fxTri>${t.tri}</div>`);
+ const go=()=>{fxBanner();fxArbol()};const st=()=>{const m=document.getElementById("m"),nv=document.getElementById("nv");if(!m||!nv)return setTimeout(st,300);new MutationObserver(go).observe(m,{childList:true});new MutationObserver(go).observe(nv.parentElement,{childList:true});go()};st()}
+fxIniciar();
+</script>
+</body></html>
