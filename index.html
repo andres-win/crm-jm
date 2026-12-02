@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V132",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V133",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1365,7 +1365,10 @@ function trCalc(){const F=TR.f,corte=trCorte(),deB=l=>(l.base||"JM")==TR.b,L=(TR
  // Marcada VENTA en el CRM pero aún sin anotar en la hoja de ventas: no suma, sale como aviso.
  const eqV=l=>l.ve?(l.ve==TR.b):((l.base||"JM")==TR.b),
   vT=l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||"")&&p.te);return P.length?trLim(P[P.length-1].te).slice(0,10):null},
-  cuentaHoy=l=>!!vT(l)&&l.vf==F&&eqV(l),pendHoy=l=>!!vT(l)&&!l.vf&&vT(l)==F&&deB(l),
+  // V133: una venta de la hoja cuenta UNA sola vez aunque esté unida a 2 leads (mismo número/DNI): se queda en el lead con la VENTA más reciente
+  vTe=l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||"")&&p.te);return P.length?P[P.length-1].te:""},
+  VD=(()=>{const m={};(TR.d.leads||[]).forEach(l=>{if(!l.vd||l.vf!=F||!vT(l))return;const t=vTe(l),c=m[l.vd];if(!c||t>c.t||(t==c.t&&l.id>c.id))m[l.vd]={id:l.id,t}});return m})(),
+  cuentaHoy=l=>!!vT(l)&&l.vf==F&&eqV(l)&&(!l.vd||!VD[l.vd]||VD[l.vd].id==l.id),pendHoy=l=>!!vT(l)&&!l.vf&&vT(l)==F&&deB(l),
   gV=l=>l.vc?(/ATAQUE/i.test(l.vc)?"A":"M"):(l.tipo=="ATAQUE"?"A":"M");
  L.forEach(l=>{let f=l.tip;(l.pasos||[]).forEach(p=>{if(p.t&&RK(p.t)>RK(f))f=p.t});l.tip=f;
   // en la tabla, una venta que no cuenta hoy (otra fecha en la hoja de ventas o sin anotar) sale con su mejor tipificación sin la venta
