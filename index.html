@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V130",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V131",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -249,6 +249,9 @@ function lugarDist(r){const d=String(r.distrito||"").toUpperCase().normalize("NF
  if(d){if(PROV_RX.test(d))return"P";const b=d.replace(/\s*-\s*LIMA$/,"").replace(/^DISTRITO DE /,"");if(LIMA_D.has(b)||LIMA_D.has(d))return"L";if([...LIMA_D].some(x=>x.length>5&&d.includes(x)))return"L"}
  const la=+r.lat,ln=+r.lng;if(la&&ln)return(la>-12.56&&la<-11.55&&ln>-77.27&&ln<-76.6)?"L":"P";return d?"P":"L"}
 function cenBarra(c){const t=c.total||1;return`<div class=cbar title="${Object.keys(CEST).map(k=>CEST[k][0]+": "+c[k]).join(" · ")}">${Object.keys(CEST).map(k=>c[k]?`<i style="width:${c[k]*100/t}%;background:${CECOL[k][0]}"></i>`:"").join("")}</div>`}
+const EQORD=["GRUPO JM","EQUIPO A&P","DIGITAL"],eqIx=q=>{const i=EQORD.indexOf(q);return i<0?9:i};
+// V130: agrupa filas por equipo en orden GRUPO JM → A&P → DIGITAL (nunca mezclados)
+function porEq(L,f){const g={};L.forEach(x=>{const q=f(x)||"SIN EQUIPO";(g[q]=g[q]||[]).push(x)});return Object.keys(g).sort((a,b)=>eqIx(a)-eqIx(b)||a.localeCompare(b)).map(q=>[q,g[q]])}
 function cenEq(q){const C={"GRUPO JM":["#FFF1E6","#C2410C"],"EQUIPO A&P":["#ECFDF5","#047857"],"DIGITAL":["#E0F2FE","#0369A1"]}[q]||["#F3F4F6","#4B5563"];return`<span style="background:${C[0]};color:${C[1]};border-radius:8px;padding:2px 9px;font-weight:700;font-size:12px;white-space:nowrap">${e(q||"—")}</span>`}
 function cenColor(n){const P=["#0B8F5F","#2F80ED","#7C3AED","#D97706","#DB2777","#0E7490","#4F46E5","#B45309"];let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return P[h%P.length]}
 async function vCentral(){let R,A,AL,S;
@@ -1392,12 +1395,15 @@ function rkRd(){const b=document.getElementById("lsb");if(!b||LV.v!="ranking")re
  if(RK.load&&!RK.d){b.innerHTML=h+`<div class=cd>Cargando…</div>`;return}
  if(!RK.d||RK.d.err){b.innerHTML=h+`<div class=cd>No se pudo leer: ${e((RK.d||{}).err||"")}</div>`;return}
  const mx=Math.max(1,...RK.d.map(x=>x.inst||0));
- h+=`<div class=cd style="padding:8px 12px"><table class=rt style="width:100%"><tr><th style="text-align:left">Asesor</th><th>Grupo</th><th>Instaladas del mes</th><th style="text-align:left">Ritmo de meta</th><th>Ventas</th><th>% instala</th><th>Potenciales hoy</th><th>Nivel</th><th>Ajuste</th></tr>${RK.d.map(x=>{const pc=x.ven?Math.round(x.inst*100/x.ven):0;
-  return`<tr><td data-l="Asesor"><b>${e(x.n)}</b> ${x.on?'<span title="Conectado" style="color:#16A34A">●</span>':''}</td><td data-l="Grupo" style="text-align:center">${e(x.eq||"")}</td>
+ const fila=x=>{const pc=x.ven?Math.round(x.inst*100/x.ven):0;
+  return`<tr><td data-l="Asesor"><b>${e(x.n)}</b> ${x.on?'<span title="Conectado" style="color:#16A34A">●</span>':''}</td>
   <td data-l="Instaladas del mes" style="text-align:center;font-weight:800;color:#0B8F5F">${x.mes!=null?x.mes:"—"}</td><td data-l="Ritmo de meta"><span style="display:inline-block;height:8px;border-radius:4px;background:${x.niv=="TOP"?"#97C459":x.niv=="MEDIO"?"#85B7EB":"#B4B2A9"};width:${Math.round((x.inst||0)*90/mx)}px;vertical-align:middle"></span> <b>${x.inst||0}</b> <span class=mu>/ ${x.ritmo}</span></td>
   <td data-l="Ventas" style="text-align:center">${x.ven||0}</td><td data-l="% instala" style="text-align:center">${pc}%</td><td data-l="Potenciales hoy" style="text-align:center">${x.pot_hoy||0}</td>
   <td data-l="Nivel" style="text-align:center">${pill(x.niv)}${x.fijo?'<div class=mu style="font-size:11px">fijado a mano</div>':''}</td>
-  <td data-l="Ajuste" style="text-align:center"><select style="width:auto;margin:0;padding:3px 6px;font-size:12px" onchange="rkFijar('${x.id}',this.value)">${[["AUTO","Automático"],["TOP","Fijar TOP"],["MEDIO","Fijar MEDIO"],["DESARROLLO","Fijar DESARROLLO"]].map(([v,t])=>`<option value="${v}" ${(x.fijo||"AUTO")==v?"selected":""}>${t}</option>`).join("")}</select></td></tr>`}).join("")}</table></div>`;
+  <td data-l="Ajuste" style="text-align:center"><select style="width:auto;margin:0;padding:3px 6px;font-size:12px" onchange="rkFijar('${x.id}',this.value)">${[["AUTO","Automático"],["TOP","Fijar TOP"],["MEDIO","Fijar MEDIO"],["DESARROLLO","Fijar DESARROLLO"]].map(([v,t])=>`<option value="${v}" ${(x.fijo||"AUTO")==v?"selected":""}>${t}</option>`).join("")}</select></td></tr>`};
+ h+=porEq(RK.d,x=>x.eq).map(([q,L])=>{const nT=L.filter(x=>x.niv=="TOP").length,nI=L.reduce((a,x)=>a+(x.mes||0),0);
+  return`<div class=cd style="padding:8px 12px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px">${cenEq(q)}<span class=mu>${L.length} asesor${L.length>1?"es":""} · <b style="color:#0B8F5F">${nI}</b> instaladas del mes · ${nT} TOP</span></div>
+  <table class=rt style="width:100%;table-layout:fixed"><tr class=h><th style="text-align:left;width:20%">Asesor</th><th>Instaladas del mes</th><th style="text-align:left">Ritmo de meta</th><th>Ventas</th><th>% instala</th><th>Potenciales hoy</th><th>Nivel</th><th>Ajuste</th></tr>${L.map(fila).join("")}</table></div>`}).join("");
  b.innerHTML=h}
 
 /* ---------- Latencia de llamadas (solo jefe y supervisor) ---------- */
@@ -1411,11 +1417,15 @@ function ltRd(){const b=document.getElementById("lsb");if(!b||LV.v!="latencia")r
  const cT=x=>x==null?pill("sin dato","n"):pill(mn(x),x<=1?"v":x<=3?"a":"r"),cG=x=>x==null?pill("sin dato","n"):x<0.5?pill("⚠️ "+mn(x),"a"):pill(mn(x),x<=3?"v":x<=6?"a":"r"),cP=p=>pill(p+"%",p>=70?"v":p>=40?"a":"r");
  let h=lsTabs()+`<div class=cd><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>⏱️ Latencia de llamadas</b><span style="display:flex;gap:6px">${[["hoy","Hoy"],["ayer","Ayer"],["7d","7 días"]].map(([k,t])=>`<button class="${LTC.r==k?"":"g"}" style="width:auto;margin:0" onclick="LTC.r='${k}';ltCargar()">${t}</button>`).join("")}<button class=g style="width:auto;margin:0" onclick="ltCargar()">↻</button></span></div><p class=mu style="margin:6px 0 0"><b>Turno → Tipificar</b> se mide a todos: desde que el número pasa a ser <b>su primero</b> hasta que lo tipifica (use o no el botón Llamar). El detalle de llamar sale solo cuando usa el botón <b>Llamar</b>. Todo es mediana: un número olvidado no infla el resultado.</p></div>`;
  if(LTC.load||!LTC.d){b.innerHTML=h+`<div class=cd>Cargando…</div>`;return}const D=LTC.d,t=D.tot||{};
- const k=(l,v)=>`<div style="background:#F3F4F6;border-radius:10px;padding:10px 12px;flex:1;min-width:140px"><div class=mu style="font-size:12px">${l}</div><div style="font-size:20px;font-weight:800">${v}</div></div>`;
- h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">${k("Turno → Llamar",t.tl==null?"—":mn(t.tl))}${k("Llamar → Tipificar",t.lt==null?"—":mn(t.lt))}${k("Turno → Tipificar",t.tt==null?"—":mn(t.tt))}${k("Sin gestión (vencidos)",t.sg||0)}</div>`;
- const A=D.ase||[];
- h+=`<div class=cd style="padding:8px 12px"><table class=rt style="width:100%"><tr><th style="text-align:left">Asesor</th><th>Tipificados</th><th>Turno → Tipificar</th><th>Turno → Llamar</th><th>Llamar → Tipificar</th><th>Marcó "Llamar"</th><th>Sin gestión</th></tr>${A.length?A.map(x=>{const p=x.tip?Math.round(x.llamo*100/x.tip):0;
-  return`<tr><td data-l="Asesor"><b>${e(x.a)}</b></td><td data-l="Tipificados" style="text-align:center">${x.tip}</td><td data-l="Turno → Tipificar" style="text-align:center">${cG(x.tt)}</td><td data-l="Turno → Llamar" style="text-align:center">${cT(x.tl)}</td><td data-l="Llamar → Tipificar" style="text-align:center">${mn(x.lt)}</td><td data-l='Marcó "Llamar"' style="text-align:center">${cP(p)}</td><td data-l="Sin gestión" style="text-align:center">${x.sg?pill(x.sg,x.sg>=10?"r":x.sg>=5?"a":"n"):0}</td></tr>`}).join(""):`<tr><td colspan=7 class=mu>Sin gestiones en este rango.</td></tr>`}</table>
+ // V130: cuadros legibles en tema claro y oscuro, y todo separado por equipo (GRUPO JM → A&P → DIGITAL)
+ const k=(l,v)=>`<div style="background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;flex:1;min-width:130px"><div class=mu style="font-size:12px">${l}</div><div style="font-size:18px;font-weight:800">${v}</div></div>`;
+ const A=D.ase||[],ET=D.eqt||{};
+ const fila=x=>{const p=x.tip?Math.round(x.llamo*100/x.tip):0;
+  return`<tr><td data-l="Asesor"><b>${e(x.a)}</b></td><td data-l="Tipificados" style="text-align:center">${x.tip}</td><td data-l="Turno → Tipificar" style="text-align:center">${cG(x.tt)}</td><td data-l="Turno → Llamar" style="text-align:center">${cT(x.tl)}</td><td data-l="Llamar → Tipificar" style="text-align:center">${mn(x.lt)}</td><td data-l='Marcó "Llamar"' style="text-align:center">${cP(p)}</td><td data-l="Sin gestión" style="text-align:center">${x.sg?pill(x.sg,x.sg>=10?"r":x.sg>=5?"a":"n"):0}</td></tr>`};
+ h+=A.length?porEq(A,x=>x.eq).map(([q,L])=>{const t=ET[q]||{};return`<div class=cd style="padding:8px 12px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 2px">${cenEq(q)}<span class=mu>${L.length} asesor${L.length>1?"es":""} · ${L.reduce((a,x)=>a+x.tip,0)} tipificados</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${k("Turno → Llamar",t.tl==null?"—":mn(t.tl))}${k("Llamar → Tipificar",t.lt==null?"—":mn(t.lt))}${k("Turno → Tipificar",t.tt==null?"—":mn(t.tt))}${k("Sin gestión (vencidos)",t.sg||0)}</div>
+  <table class=rt style="width:100%;table-layout:fixed"><tr class=h><th style="text-align:left;width:18%">Asesor</th><th>Tipificados</th><th>Turno → Tipificar</th><th>Turno → Llamar</th><th>Llamar → Tipificar</th><th>Marcó "Llamar"</th><th>Sin gestión</th></tr>${L.map(fila).join("")}</table></div>`}).join(""):`<div class="cd mu">Sin gestiones en este rango.</div>`;
+ h+=`<div class=cd style="padding:8px 12px">
  <p class=mu style="font-size:12px;margin:8px 0 0"><b>Turno → Tipificar:</b> ${pill("≤ 3 min","v")} bien · ${pill("3–6 min","a")} lento · ${pill("> 6 min","r")} muy lento &nbsp;|&nbsp; <b>Turno → Llamar:</b> ${pill("≤ 1 min","v")} · ${pill("1–3 min","a")} · ${pill("> 3 min","r")} &nbsp;|&nbsp; ⚠️ menos de 30 seg: tipifica tan rápido que puede que no esté llamando. Si casi no marca "Llamar", llama por fuera del CRM: igual se le mide Turno → Tipificar.</p></div>`;
  b.innerHTML=h}
 
@@ -1555,7 +1565,7 @@ async function emCargar(){const b=document.getElementById("emb");if(b)b.innerHTM
    sb.from("fichas").select("id,at,asesor,cliente,doc,plan,datos").gte("at",EM.desde).lte("at",hasta2).limit(5000).then(r=>{if(r.error)throw r.error;return r.data||[]}),
    sb.from("leads").select("id,fecha,origen,campana,numero,tel,dni,estado,tip,creado").gte("fecha",EM.desde).lte("fecha",EM.hasta).limit(10000).then(r=>{if(r.error)throw r.error;return r.data||[]}),
    sb.from("lead_pasos").select("lead_id,asesor,tip,id").order("id").limit(50000).then(r=>r.data||[]),
-   allT("asesores","id,nombre","nombre")]);
+   allT("asesores","id,nombre","nombre"),sb.rpc("crm_asesores_equipo").then(r=>{EM.eq=r.data||{}})]);
   const AN={};A.forEach(a=>AN[a.id]=a.nombre);
   const enR=d=>d&&d>=EM.desde&&d<=EM.hasta;
   const ventas=V.filter(v=>v.en_hoja&&(v.fecha_registro?enR(v.fecha_registro):v.mes==EM.desde.slice(0,7)));
@@ -1641,7 +1651,9 @@ function emRd(){const b=document.getElementById("emb");if(!b||!EM.d)return;const
  <p class=mu style="margin:8px 0 0">Ficha → venta: <b>${pc(C.filter(c=>c.f&&c.v).length,K.f)}</b> · Venta → instalada: <b>${pc(K.i,K.v)}</b> · Ventas sin lead (referidos/propias): <b>${C.filter(c=>c.v&&!c.l).length}</b></p></div></div>`;
  const grp=(fn)=>{const g={};C.forEach(c=>{const k=fn(c);if(!k)return;(g[k]=g[k]||[]).push(c)});return g};
  const tabla=(tit,g,col)=>`<div class=cd><b>${tit}</b><table style="margin-top:8px"><tr><th>${col}</th><th>Leads</th><th>Fichas</th><th>Ventas</th><th>Instaladas</th><th>Caídas</th><th>Ficha→Venta</th><th>Venta→Inst.</th></tr>${Object.keys(g).sort((a,b)=>cnt(g[b]).v-cnt(g[a]).v).map(k=>{const x=cnt(g[k]);return`<tr style="cursor:pointer" onclick="EM.q='${e(k).replace(/'/g,"")}';emRd()"><td><b>${e(k)}</b></td><td>${x.l}</td><td>${x.f}</td><td>${x.v}</td><td>${x.i}</td><td>${x.c?ch([x.c,"bad"]):0}</td><td>${pc(g[k].filter(c=>c.f&&c.v).length,x.f)}</td><td>${pc(x.i,x.v)}</td></tr>`}).join("")}</table></div>`;
- h+=tabla("Por asesor",grp(c=>c.ase||"SIN ASESOR"),"Asesor")+tabla("Por campaña",grp(c=>c.camp||(c.l?"":"SIN LEAD")),"Campaña");
+ // V130: por asesor, separado por equipo (GRUPO JM → A&P → DIGITAL)
+ const gA=grp(c=>c.ase||"SIN ASESOR"),EQ=EM.eq||{},fA=k=>{const x=cnt(gA[k]);return`<tr style="cursor:pointer" onclick="EM.q='${e(k).replace(/'/g,"")}';emRd()"><td><b>${e(k)}</b></td><td>${x.l}</td><td>${x.f}</td><td>${x.v}</td><td>${x.i}</td><td>${x.c?ch([x.c,"bad"]):0}</td><td>${pc(gA[k].filter(c=>c.f&&c.v).length,x.f)}</td><td>${pc(x.i,x.v)}</td></tr>`};
+ h+=`<div class=cd><b>Por asesor</b>${porEq(Object.keys(gA),k=>EQ[k]||(k=="SIN ASESOR"?"SIN ASESOR":"SIN EQUIPO")).map(([q,K])=>{const T=cnt(K.flatMap(k=>gA[k]));return`<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">${cenEq(q)}<span class=mu>${T.v} ventas · ${T.i} instaladas · ${T.c} caídas</span></div><table style="margin-top:6px"><tr><th>Asesor</th><th>Leads</th><th>Fichas</th><th>Ventas</th><th>Instaladas</th><th>Caídas</th><th>Ficha→Venta</th><th>Venta→Inst.</th></tr>${K.sort((a,b)=>cnt(gA[b]).v-cnt(gA[a]).v||cnt(gA[b]).i-cnt(gA[a]).i).map(fA).join("")}</table>`}).join("")}</div>`+tabla("Por campaña",grp(c=>c.camp||(c.l?"":"SIN LEAD")),"Campaña");
  const fsv=C.filter(c=>c.f&&!c.v&&(Date.now()-new Date(c.f.at))>2*86400000);
  if(fsv.length)h+=`<div class=cd style="border:2px solid #F59E0B"><b>⚠ ${fsv.length} ficha(s) enviadas hace más de 2 días que no aparecen en la hoja de ventas</b><p class=mu style="margin:4px 0 0">Revisa si se registraron con otro DNI o si se quedaron sin cargar.</p></div>`;
  const q=EM.q.trim().toUpperCase(),V=C.filter(c=>(!EM.f||c.st==EM.f)&&(!q||[c.n,c.doc,c.ase,c.camp,c.l&&c.l.numero].some(x=>String(x||"").toUpperCase().includes(q))));
