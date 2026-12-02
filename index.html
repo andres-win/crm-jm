@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V131",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V132",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1350,7 +1350,7 @@ const trCorte=()=>TR.t=="medio12"?"12:00":"13:00";
 const TRC=[["NO CONTESTAN",["NO CONTESTA","TELF. OCUPADO","WSP SIN RESPUESTA","SIN GESTION"]],["VOLVER A LLAMAR",["VOLVER A LLAMAR"]],["SPAM",["SPAM"]],["SRV ACTIVO",["SERVICIO ACTIVO"]],["BUZON",["BUZON DE VOZ"]],["CORTAN LLAMADA",["CORTA LLAMADA"]],["NO DESEA",["NO DESEA"]],["NO CALIFICA",["NO CALIFICA"]],["EJECUCION",["EN EJECUCIÓN"]],["EDIF. NO HABILITADO",["EDIF. NO HAB."]],["SIN COBERTURA",["SIN COBERTURA"]],["SIN CTO",["CTO"]],["CONT. TERCERO",["CONT. TERCERO"]],["AGENDO & WSP",["AGENDO & WSP","ESPERANDO WSP"]],["PRE VENTA",["PRE VENTA"]],["VENT CAIDA",["VENTA CAIDA"]],["VENTAS",["VENTA WIN","VENTA ATAQUE"]]];
 function trTab(){setTimeout(trCargar,0);return""}
 async function trCargar(force,quieto){const b=document.getElementById("lsb");if(!b)return;if(TR.d&&TR.df==TR.f&&!force){trAuto();return trRd()}if(!quieto){TR.load=1;trRd()}
- const[r,c]=await Promise.all([sb.rpc("crm_leads_panel",{p_desde:addD(TR.f,-120),p_hasta:TR.f}),RP.cfg?null:sb.rpc("crm_horario_get")]);
+ const[r,c]=await Promise.all([sb.rpc("crm_tramos_leads",{p_desde:addD(TR.f,-120),p_hasta:TR.f}),RP.cfg?null:sb.rpc("crm_horario_get")]);
  TR.load=0;if(r.error){b.innerHTML=lsTabs()+`<div class=cd>No se pudo leer: ${e(r.error.message)}</div>`;return}if(c&&c.data)RP.cfg=c.data;TR.d=r.data;TR.df=TR.f;TR.at=new Date();trAuto();
  const ae=document.activeElement;if(quieto&&ae&&ae.tagName=="INPUT"&&/^(text|search|number)$/.test(ae.type))return;trRd()}
 // se actualiza solo cada 60 s mientras estás en Reporte por tramos
