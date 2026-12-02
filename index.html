@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V129",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V130",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1342,17 +1342,21 @@ function lsAvisos(D){const H=D.horario||{},on=D.asesores.filter(a=>a.on).length,
 
 /* ---------- Reporte por tramos (formato Excel para WhatsApp) ---------- */
 (function(){const st=document.createElement("style");st.textContent=".trt{display:table!important;overflow:visible!important;width:auto!important;max-width:none!important}.trt td{padding:2px 6px!important;height:auto!important}";document.head.appendChild(st)})();
-const TR={f:T,t:new Date().getHours()<15?"medio":"cierre",d:null,load:0,b:"JM",corte:"13:00"};
+const TR={f:T,t:new Date().getHours()<13?"medio12":new Date().getHours()<15?"medio":"cierre",d:null,load:0,b:"JM"};
+const trCorte=()=>TR.t=="medio12"?"12:00":"13:00";
 const TRC=[["NO CONTESTAN",["NO CONTESTA","TELF. OCUPADO","WSP SIN RESPUESTA","SIN GESTION"]],["VOLVER A LLAMAR",["VOLVER A LLAMAR"]],["SPAM",["SPAM"]],["SRV ACTIVO",["SERVICIO ACTIVO"]],["BUZON",["BUZON DE VOZ"]],["CORTAN LLAMADA",["CORTA LLAMADA"]],["NO DESEA",["NO DESEA"]],["NO CALIFICA",["NO CALIFICA"]],["EJECUCION",["EN EJECUCIÓN"]],["EDIF. NO HABILITADO",["EDIF. NO HAB."]],["SIN COBERTURA",["SIN COBERTURA"]],["SIN CTO",["CTO"]],["CONT. TERCERO",["CONT. TERCERO"]],["AGENDO & WSP",["AGENDO & WSP","ESPERANDO WSP"]],["PRE VENTA",["PRE VENTA"]],["VENT CAIDA",["VENTA CAIDA"]],["VENTAS",["VENTA WIN","VENTA ATAQUE"]]];
 function trTab(){setTimeout(trCargar,0);return""}
 async function trCargar(force,quieto){const b=document.getElementById("lsb");if(!b)return;if(TR.d&&TR.df==TR.f&&!force){trAuto();return trRd()}if(!quieto){TR.load=1;trRd()}
  const[r,c]=await Promise.all([sb.rpc("crm_leads_panel",{p_desde:addD(TR.f,-120),p_hasta:TR.f}),RP.cfg?null:sb.rpc("crm_horario_get")]);
  TR.load=0;if(r.error){b.innerHTML=lsTabs()+`<div class=cd>No se pudo leer: ${e(r.error.message)}</div>`;return}if(c&&c.data)RP.cfg=c.data;TR.d=r.data;TR.df=TR.f;TR.at=new Date();trAuto();
- if(quieto&&document.activeElement&&/INPUT|SELECT/.test(document.activeElement.tagName))return;trRd()}
+ const ae=document.activeElement;if(quieto&&ae&&ae.tagName=="INPUT"&&/^(text|search|number)$/.test(ae.type))return;trRd()}
 // se actualiza solo cada 60 s mientras estás en Reporte por tramos
-function trAuto(){if(TR.iv)return;TR.iv=setInterval(()=>{if(tab=="Leads"&&LV.v=="tramos"&&document.getElementById("lsb")&&!document.hidden)trCargar(1,1);else{clearInterval(TR.iv);TR.iv=null}},60000)}
+// V130: ya no se apaga si cambias de pestaña o minimizas; al volver se actualiza al toque
+function trVivo(){return tab=="Leads"&&LV.v=="tramos"&&document.getElementById("lsb")}
+function trAuto(){if(TR.iv)return;TR.iv=setInterval(()=>{if(!trVivo()){clearInterval(TR.iv);TR.iv=null;return}if(!document.hidden)trCargar(1,1)},60000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&trVivo()&&TR.at&&Date.now()-TR.at>30000)trCargar(1,1)});
 const trLim=s=>{const d=new Date(s);return new Date(d.getTime()-5*3600000).toISOString()};   // fecha-hora Lima
-function trCalc(){const F=TR.f,corte=TR.corte,deB=l=>(l.base||"JM")==TR.b,L=(TR.d.leads||[]).filter(l=>l.origen=="CAMPAÑA"&&deB(l));
+function trCalc(){const F=TR.f,corte=trCorte(),deB=l=>(l.base||"JM")==TR.b,L=(TR.d.leads||[]).filter(l=>l.origen=="CAMPAÑA"&&deB(l));
  const RK=t=>!t?0:t=="SIN GESTION"?1:/^(NO CONTESTA|BUZON DE VOZ|TELF\. OCUPADO|WSP SIN RESPUESTA)$/.test(t)?2:t=="CORTA LLAMADA"?3:/^(VOLVER A LLAMAR|CONT\. TERCERO|EN LLAMADA)$/.test(t)?4:/^(AGENDO & WSP|ESPERANDO WSP|PRE VENTA)$/.test(t)?5:/^(NO DESEA|NO CALIFICA|SERVICIO ACTIVO|EN EJECUCIÓN)$/.test(t)?6:/^(SPAM|SIN COBERTURA|EDIF\. NO HAB\.|CTO)$/.test(t)?7:/^VENTA/.test(t)?8:2;
  // VENTAS: cuentan el día de la FECHA (col. A) y en el bloque de la CAMPAÑA (MULTICANAL / ATAQUE) de la hoja de ventas.
  // Marcada VENTA en el CRM pero aún sin anotar en la hoja de ventas: no suma, sale como aviso.
@@ -1452,9 +1456,9 @@ function trTexto(R,g,cierre){const x=R[g],n=(TR.b=="AP"?"EQUIPO A&P · ":"")+(g=
  return cierre?`${n}\n\n1ER TRAMO - ${v1} VENTAS\n2DO TRAMO - ${v2} VENTAS\nBASE ROTADA - ${x.rot} VENTAS\nVENTAS TOTAL DEL DIA - ${tot} VENTAS`:`${n}\n\n1ER TRAMO - ${v1} VENTAS${x.rot?`\nBASE ROTADA - ${x.rot} VENTAS`:""}`}
 function trRd(){const b=document.getElementById("lsb");if(!b||LV.v!="tramos")return;
  let h=lsTabs()+`<div class=cd><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Reporte por tramos</b><select onchange="TR.b=this.value;trRd()" style="max-width:190px;font-weight:700"><option value=JM ${TR.b=="JM"?"selected":""}>📂 Reporte GRUPO JM</option><option value=AP ${TR.b=="AP"?"selected":""}>📂 Reporte EQUIPO A&P</option></select><input type=date value="${TR.f}" onchange="TR.f=this.value;trCargar(1)" style="max-width:170px">
- <select onchange="TR.t=this.value;trRd()" style="max-width:230px"><option value=medio ${TR.t=="medio"?"selected":""}>1:00 PM · 1er tramo</option><option value=cierre ${TR.t=="cierre"?"selected":""}>6:00 PM · cierre del día</option></select>
+ <select onchange="TR.t=this.value;trRd()" style="max-width:230px"><option value=medio12 ${TR.t=="medio12"?"selected":""}>12:00 PM · 1er tramo</option><option value=medio ${TR.t=="medio"?"selected":""}>1:00 PM · 1er tramo</option><option value=cierre ${TR.t=="cierre"?"selected":""}>6:00 PM · cierre del día</option></select>
  <button class=g style="width:auto;margin:0" onclick="trCargar(1)">↻ Actualizar</button><span class=mu style="font-size:12px">${TR.at?"actualizado "+TR.at.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})+" · se refresca solo cada minuto":""}</span><button style="width:auto;margin:0" onclick="trImg('trM','MULTICANAL')">📷 Imagen MULTICANAL</button><button style="width:auto;margin:0" onclick="trImg('trA','ATAQUE')">📷 Imagen ATAQUE</button></div>
- <p class=mu style="margin:6px 0 0">1er tramo = leads que entraron de 8:00 am a 12:59 pm · 2do tramo = desde la 1:00 pm (igual que en el Dashboard). Las ventas cuentan por la FECHA y la CAMPAÑA de la hoja de ventas. Base rotada = ventas de hoy de leads de días anteriores o de bases REF / JM. Descarga la imagen y mándala al grupo, luego copia el resumen.</p></div>`;
+ <p class=mu style="margin:6px 0 0">${TR.t=="medio12"?"Reporte de las 12: 1er tramo = leads que entraron de 8:00 am a 11:59 am.":"1er tramo = leads que entraron de 8:00 am a 12:59 pm · 2do tramo = desde la 1:00 pm (igual que en el Dashboard)."} Las ventas cuentan por la FECHA y la CAMPAÑA de la hoja de ventas. Base rotada = ventas de hoy de leads de días anteriores o de bases REF / JM. Descarga la imagen y mándala al grupo, luego copia el resumen.</p></div>`;
  if(TR.load||!TR.d){b.innerHTML=h+`<div class=cd>Cargando…</div>`;return}
  const{R}=trCalc(),cierre=TR.t=="cierre";
  const bloque=(g,l1,l2,l3)=>{const x=R[g];let t=trTabla(l1,x.t1);if(cierre)t+=trTabla(l2,x.t2)+trTabla(l3,x.dia,1);
@@ -1484,7 +1488,7 @@ MEJOR HORA: ${(mh%12||12)+(mh<12?" AM":" PM")}`:""}`}
 async function trImg(id,n){const el=document.getElementById(id);if(!el)return;
  if(!window.html2canvas){await new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";s.onload=ok;s.onerror=ko;document.head.appendChild(s)}).catch(()=>alert("No se pudo cargar el generador de imagen. Toma captura de pantalla."))}
  if(!window.html2canvas)return;const c=await html2canvas(el,{backgroundColor:"#ffffff",scale:2,windowWidth:Math.max(1200,el.scrollWidth)});
- const a=document.createElement("a");a.download=`REPORTE ${TR.b=="AP"?"A&P ":""}${n} ${TR.f.split("-").reverse().join("-")} ${TR.t=="medio"?"1PM":"CIERRE"}.png`;a.href=c.toDataURL("image/png");a.click()}
+ const a=document.createElement("a");a.download=`REPORTE ${TR.b=="AP"?"A&P ":""}${n} ${TR.f.split("-").reverse().join("-")} ${TR.t=="medio12"?"12PM":TR.t=="medio"?"1PM":"CIERRE"}.png`;a.href=c.toDataURL("image/png");a.click()}
 
 /* ---------- Reportes ---------- */
 const RP={f:T,t:new Date().getHours()<13?"medio":"cierre",txt:"",gs:{},cfg:null,load:0,b:"JM"};
@@ -2883,15 +2887,28 @@ body.fx-gui #fxGui{display:block}
 #fxGui .bola{position:absolute;top:12px;width:11px;height:11px;border-radius:50%;transform-origin:50% -10px;animation:fxMece 2.4s ease-in-out infinite;box-shadow:inset -3px -3px 0 #0003,0 0 8px currentColor}
 #fxGui .bola::before{content:"";position:absolute;left:4.5px;top:-9px;width:2px;height:9px;background:#A16207}
 @keyframes fxMece{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
-#fxTri{position:fixed;top:20%;left:-300px;z-index:36;pointer-events:none;font-size:40px;white-space:nowrap;animation:fxVuela 45s linear infinite;filter:drop-shadow(0 4px 4px #0003)}
-@keyframes fxVuela{0%{transform:translate(0,0)}10%{transform:translate(35vw,-30px)}20%{transform:translate(70vw,10px)}28%,100%{transform:translate(calc(100vw + 320px),-40px)}}
+#fxTri{position:fixed;top:18%;left:-320px;width:290px;z-index:36;pointer-events:none;animation:fxVuela 45s linear infinite;filter:drop-shadow(0 4px 5px #0004)}
+#fxTri svg{display:block;width:100%;height:auto;overflow:visible}
+#fxTri .trBob{animation:trBob 1.6s ease-in-out infinite}
+#fxTri .rnB{animation:trBob 0.8s ease-in-out infinite}
+#fxTri .rnD{transform-box:fill-box;transform-origin:0 0;animation:trPata .8s ease-in-out infinite}
+#fxTri .rnP{transform-box:fill-box;transform-origin:100% 0;animation:trPata .8s ease-in-out infinite reverse}
+#fxTri .trMano{transform-box:fill-box;transform-origin:10% 92%;animation:trMano .9s ease-in-out infinite}
+#fxTri .rnN{animation:trNariz 1s ease-in-out infinite}
+#fxTri .tw{transform-box:fill-box;transform-origin:center;animation:trTw 1.6s ease-in-out infinite}
+@keyframes trBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes trPata{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+@keyframes trMano{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(22deg)}}
+@keyframes trNariz{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes trTw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes fxVuela{0%{transform:translate(0,0)}10%{transform:translate(35vw,-30px)}20%{transform:translate(70vw,10px)}28%,100%{transform:translate(calc(100vw + 340px),-40px)}}
 #fxArb{text-align:center;font-size:42px;margin:6px 0 2px;position:relative;line-height:1.1}
 #fxArb b{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:18px;animation:fxTitila 1s ease-in-out infinite}
 @keyframes fxTitila{0%,100%{opacity:1;transform:translateX(-50%) scale(1)}50%{opacity:.5;transform:translateX(-50%) scale(.75)}}
 #fxArb small{display:block;font-size:11px;color:#fff;opacity:.85;font-weight:600}
 #fxArb span{display:inline-block;animation:fxSalta 2s ease-in-out infinite}
-@media(max-width:640px){#fxBan{font-size:13px;padding:8px 84px 8px 12px;border-radius:12px;margin-bottom:10px}#fxBan small{display:block;margin:1px 0 0;font-size:11px}#fxBan .em{font-size:17px;gap:5px;right:10px}#fxTri{font-size:26px}}
-@media(prefers-reduced-motion:reduce){#fx .cp,#fxBan,#fxBan .em span,#fxBan::after,#fxGui .bola,#fxTri,#fxArb b,#fxArb span{animation-play-state:running!important}}
+@media(max-width:640px){#fxBan{font-size:13px;padding:8px 84px 8px 12px;border-radius:12px;margin-bottom:10px}#fxBan small{display:block;margin:1px 0 0;font-size:11px}#fxBan .em{font-size:17px;gap:5px;right:10px}#fxTri{width:190px}}
+@media(prefers-reduced-motion:reduce){#fx .cp,#fxBan,#fxBan .em span,#fxBan::after,#fxGui .bola,#fxTri,#fxTri *,#fxArb b,#fxArb span{animation-play-state:running!important}}
 </style>
 <div id=fx></div><div id=fxGui><div class=rama></div></div>
 <script>
@@ -2903,7 +2920,7 @@ function fxTemas(y){const D=(m,d)=>new Date(Date.UTC(y,m-1,d)),mas=(d,n)=>new Da
  return[
  {id:"anio",a:D(1,1),b:D(1,2),t:`🎆 ¡Feliz Año Nuevo ${y}, equipo JM!`,s:"Arrancamos el año con todo 🚀",em:["🥂","🎉","✨"],ll:["✨","🎉","🎊","⭐"],gr:"linear-gradient(120deg,#78350F,#B45309 35%,#111827 70%,#78350F)",gui:{g1:"#B45309",g2:"#F59E0B",bolas:["#FACC15","#F3F4F6","#F59E0B"]},arb:"🎆",arbt:"¡Feliz año!"},
  {id:"anio2",a:D(12,27),b:D(12,31),t:`🎆 ¡Se viene el ${y+1}, equipo JM!`,s:"Cerremos el año con todo 🚀",em:["🥂","🎉","✨"],ll:["✨","🎉","🎊","⭐"],gr:"linear-gradient(120deg,#78350F,#B45309 35%,#111827 70%,#78350F)",gui:{g1:"#B45309",g2:"#F59E0B",bolas:["#FACC15","#F3F4F6","#F59E0B"]},arb:"🎆",arbt:"¡Feliz año!"},
- {id:"navidad",a:D(12,1),b:D(12,26),t:"🎄 ¡Felices fiestas, equipo JM!",s:"Ho ho ho… ¡vamos por la sobre-meta de diciembre! 🎁",em:["🎅","🎁","⛄"],ll:["❄","❅","❄","❆","⭐","❄","❅","🎁"],nieve:1,gr:"linear-gradient(120deg,#B91C1C,#DC2626 35%,#15803D 65%,#166534)",gui:NAV,tri:"🦌🦌🛷🎅",arb:"🎄<b>⭐</b>",arbt:"¡Felices fiestas!"},
+ {id:"navidad",a:D(12,1),b:D(12,26),t:"🎄 ¡Felices fiestas, equipo JM!",s:"Ho ho ho… ¡vamos por la sobre-meta de diciembre! 🎁",em:["🎅","🎁","⛄"],ll:["❄","❅","❄","❆","⭐","❄","❅","🎁"],nieve:1,gr:"linear-gradient(120deg,#B91C1C,#DC2626 35%,#15803D 65%,#166534)",gui:NAV,tri:1,arb:"🎄<b>⭐</b>",arbt:"¡Felices fiestas!"},
  {id:"carnaval",a:mas(P,-49),b:mas(P,-47),t:"🎭 ¡Feliz Carnaval, equipo!",s:"Cuidado con los globos 💦",em:["🎭","🎈","💦"],ll:["🎈","🎊","💦","🎭"],gr:"linear-gradient(120deg,#7C3AED,#DB2777 40%,#F59E0B 75%,#10B981)"},
  {id:"semanasanta",a:mas(P,-7),b:P,t:"🕊️ Semana Santa",s:"Que sea una semana de paz y buenas ventas",em:["🕊️","🌿","✨"],ll:["🕊️","🌿"],gr:"linear-gradient(120deg,#6D28D9,#8B5CF6 50%,#A78BFA)"},
  {id:"sanvalentin",a:D(2,10),b:D(2,14),t:"💘 ¡Feliz San Valentín, equipo!",s:"Hoy se vende con amor 💖",em:["💘","🌹","💝"],ll:["💖","💘","💕","🌹"],gr:"linear-gradient(120deg,#BE185D,#EC4899 50%,#F43F5E)"},
@@ -2924,11 +2941,48 @@ function fxBanner(){const t=FXT,m=document.getElementById("m");if(!t||!m||!m.fir
  m.insertAdjacentHTML("afterbegin",`<div id=fxBan style="background:${t.gr}">${t.t}<small>${t.s}</small><div class=em>${t.em.map(x=>`<span>${x}</span>`).join("")}</div></div>`)}
 function fxGorro(){if(!FXT||FXT.id!="navidad")return;const mb=document.getElementById("mbr");if(mb&&!document.getElementById("fxGorro")){mb.style.position="relative";mb.style.overflow="visible";mb.insertAdjacentHTML("beforeend",`<svg id=fxGorro viewBox="0 0 40 34" style="position:absolute;top:-13px;right:-10px;width:30px;transform:rotate(16deg);pointer-events:none;z-index:2"><path d="M4 26C8 12 18 3 30 6c-3 4-2 10 2 16z" fill="#DC2626"/><rect x="1" y="23" width="34" height="9" rx="4.5" fill="#fff" stroke="#0E1B3D" stroke-width="1.5"/><circle cx="33" cy="6" r="4.5" fill="#fff" stroke="#0E1B3D" stroke-width="1.5"/></svg>`)}
  const ic=document.querySelector('link[rel="icon"]');if(ic&&!ic.dataset.fx){ic.dataset.fx=1;ic.href="icon-192-navidad.png"}}
+function fxTrineo(){
+ const R=(x,y,rudolf,d)=>`<g transform="translate(${x},${y})"><g class=rnB style="animation-delay:${d}s">
+ <g class=rnP style="animation-delay:${d}s"><path d="M-13,6 L-22,15 L-25,14" stroke="#6B4423" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M-9,7 L-16,17 L-19,17" stroke="#7A4E2A" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>
+ <g class=rnD style="animation-delay:${d}s"><path d="M12,6 L20,10 L19,16" stroke="#6B4423" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M15,5 L24,7 L24,13" stroke="#7A4E2A" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>
+ <ellipse cx="0" cy="0" rx="20" ry="9" fill="#8B5A2B"/><ellipse cx="2" cy="3" rx="14" ry="5" fill="#A87444"/>
+ <ellipse cx="-20" cy="-4" rx="3.5" ry="2.6" fill="#FFF"/>
+ <path d="M12,-5 Q18,-16 23,-19 L29,-14 Q22,-6 19,4 Z" fill="#8B5A2B"/>
+ <rect x="-3" y="-9.5" width="5" height="19" rx="2" fill="#B91C1C"/><circle cx="-0.5" cy="-5" r="1.2" fill="#FACC15"/><circle cx="-0.5" cy="0" r="1.2" fill="#FACC15"/><circle cx="-0.5" cy="5" r="1.2" fill="#FACC15"/>
+ <path d="M24,-24 L21,-33 M22.5,-28.5 L17,-31 M21.8,-31 L18.5,-36 M28,-24 L31,-33 M29.6,-28.5 L35,-30 M30.6,-31 L33,-36" stroke="#5B3A1E" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+ <ellipse cx="27" cy="-19" rx="7.5" ry="5.6" fill="#8B5A2B"/><ellipse cx="33.5" cy="-16.5" rx="5" ry="3.6" fill="#A87444"/>
+ <ellipse cx="22.5" cy="-23" rx="3" ry="1.6" transform="rotate(-35 22.5 -23)" fill="#6B4423"/>
+ <circle cx="28.5" cy="-20.5" r="1.1" fill="#111"/>
+ <circle cx="38.2" cy="-16.8" r="${rudolf?2.8:1.9}" fill="${rudolf?"#EF4444":"#2B1B10"}" ${rudolf?'class=rnN':''}/>
+ </g></g>`;
+ let st="";for(let i=0;i<34;i++){const x=4+Math.random()*120,y=58+Math.sin(x/18)*9+(Math.random()-.5)*20,r=.6+Math.random()*1.8*(x/120+.3),o=.25+x/170;
+  st+=i%3?`<circle class=tw cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#E0F2FE" opacity="${o.toFixed(2)}" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"/>`
+  :`<path class=tw d="M${x.toFixed(1)},${(y-3.4*r).toFixed(1)} L${(x+.8*r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y+3.4*r).toFixed(1)} L${(x-.8*r).toFixed(1)},${y.toFixed(1)} Z M${(x-3.4*r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y-.8*r).toFixed(1)} L${(x+3.4*r).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y+.8*r).toFixed(1)} Z" fill="#FFF" opacity="${o.toFixed(2)}" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"/>`}
+ return`<svg viewBox="0 0 430 110" role="img" aria-label="Papá Noel en su trineo con renos">
+ <defs><linearGradient id=trS x1=0 x2=1><stop offset=0 stop-color="#BAE6FD" stop-opacity="0"/><stop offset="1" stop-color="#E0F2FE" stop-opacity=".55"/></linearGradient></defs>
+ <path d="M0,62 Q40,48 80,64 T150,70" stroke="url(#trS)" stroke-width="10" fill="none" stroke-linecap="round" opacity=".55"/>${st}
+ <g class=trBob>
+ <path d="M205,61 Q252,62 301,66 M205,61 Q300,51 372,54" stroke="#7C2D12" stroke-width="1.4" fill="none"/>
+ <g transform="translate(160,66)">
+  <ellipse cx="-30" cy="-12" rx="13" ry="12" fill="#92400E"/><path d="M-36,-23 Q-30,-28 -24,-23" stroke="#78350F" stroke-width="2" fill="none"/><rect x="-36" y="-32" width="10" height="9" rx="1" fill="#16A34A"/><rect x="-31.8" y="-32" width="2" height="9" fill="#FACC15"/><rect x="-26" y="-29" width="8" height="7" rx="1" fill="#2563EB" transform="rotate(12 -22 -25)"/>
+  <path d="M-8,-12 Q-6,-26 4,-27 Q14,-26 14,-12 Z" fill="#DC2626"/>
+  <circle cx="5" cy="-31" r="6.2" fill="#F5C6A0"/><circle cx="9.6" cy="-30.4" r="1.4" fill="#F09A86"/><circle cx="6.6" cy="-33" r=".9" fill="#111"/>
+  <path d="M-0.5,-30 Q0,-19 6,-18 Q12,-19 11.5,-29 Q8,-26 5,-27 Q2,-26 -0.5,-30 Z" fill="#FFF"/>
+  <path d="M-1.5,-34 Q2,-46 13,-42 Q8,-40 9,-36 Z" fill="#DC2626"/><circle cx="14" cy="-42" r="2.4" fill="#FFF"/><rect x="-2.5" y="-36.5" width="14" height="4" rx="2" fill="#FFF"/>
+  <g class=trMano><path d="M10,-20 L20,-33" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round"/><circle cx="21" cy="-35" r="3.2" fill="#15803D"/><rect x="16.5" y="-31" width="6" height="2.6" rx="1.2" fill="#FFF" transform="rotate(-52 19.5 -29.7)"/></g>
+  <path d="M-48,-14 Q-52,14 -30,14 L34,14 Q46,14 46,1 L42,-2 L-38,-2 L-42,-16 Z" fill="#B91C1C"/>
+  <path d="M-48,-14 Q-52,14 -30,14 L34,14 Q46,14 46,1" stroke="#FACC15" stroke-width="2" fill="none"/>
+  <path d="M-30,4 Q-10,-2 10,4 T44,3" stroke="#FDE68A" stroke-width="1.2" fill="none" opacity=".8"/>
+  <path d="M-34,14 L-34,22 M-2,14 L-2,22 M30,14 L30,22" stroke="#CA8A04" stroke-width="2.2"/>
+  <path d="M-46,22 L42,22 Q58,22 58,10 Q58,2 50,4" stroke="#EAB308" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+ </g>
+ ${R(290,72,0,.15)}${R(360,60,1,0)}
+ </g></svg>`}
 function fxArbol(){const t=FXT;if(!t||!t.arb)return;const nv=document.getElementById("nv");if(nv&&!document.getElementById("fxArb"))nv.insertAdjacentHTML("afterend",`<div id=fxArb><span>${t.arb}</span><small>${t.arbt||""}</small></div>`)}
 function fxIniciar(){FXT=fxTemaHoy();if(!FXT)return;const t=FXT,f=document.getElementById("fx");document.body.classList.add("fx-on","fx-"+t.id);if(t.capa)document.body.classList.add("fx-capa");
  const n=innerWidth<640?10:18;let h="";for(let i=0;i<n;i++){const c=t.ll[i%t.ll.length],nv=t.nieve&&/[❄❅❆]/.test(c),s=(nv?10:14)+Math.random()*(nv?10:6),du=14+Math.random()*9;h+=`<span class="cp${nv?" nv":""}" style="left:${Math.random()*100}%;font-size:${s}px;animation-duration:${du}s;animation-delay:-${Math.random()*du}s;opacity:${.55+Math.random()*.25}">${c}</span>`}f.innerHTML=h;
  if(t.gui){document.body.classList.add("fx-gui");const g=document.getElementById("fxGui");g.style.setProperty("--g1",t.gui.g1);g.style.setProperty("--g2",t.gui.g2);let b="";for(let x=24,k=0;x<Math.max(innerWidth,1400);x+=58,k++)b+=`<div class=bola style="left:${x}px;background:${t.gui.bolas[k%t.gui.bolas.length]};color:${t.gui.bolas[k%t.gui.bolas.length]};animation-delay:-${Math.random()*2}s"></div>`;g.insertAdjacentHTML("beforeend",b)}
- if(t.tri)document.body.insertAdjacentHTML("beforeend",`<div id=fxTri>${t.tri}</div>`);
+ if(t.tri)document.body.insertAdjacentHTML("beforeend",`<div id=fxTri>${t.tri===1?fxTrineo():t.tri}</div>`);
  const go=()=>{fxBanner();fxArbol();fxGorro()};const st=()=>{const m=document.getElementById("m"),nv=document.getElementById("nv");if(!m||!nv)return setTimeout(st,300);new MutationObserver(go).observe(m,{childList:true});new MutationObserver(go).observe(nv.parentElement,{childList:true});go()};st()}
 fxIniciar();
 </script>
