@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V134",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V135",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -290,7 +290,11 @@ const DBC={light:{s:["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300"
  dark:{s:["#3987e5","#d95926","#199e70","#c98500","#d55181","#0ca30c","#9085e9","#e66767"],tx:"#c3c2b7",gr:"#33332f"}};
 const DBE=[["instalada","Instaladas",2],["programada","Programadas",0],["en_proceso","En proceso",3],["caida_recuperable","Recuperables",6],["caida","Caídas",7]];
 function dbPal(){let t="light";try{t=typeof temaActual=="function"?temaActual():(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(_){}return DBC[t]||DBC.light}
-function dbLib(){return window.Chart?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js";s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+// V135: la librería de gráficos va DENTRO del CRM (lib/); si por algo falla, prueba 2 CDN de respaldo
+function dbLib(){if(window.Chart)return Promise.resolve();if(DB2.lib)return DB2.lib;
+ const U=["lib/chart.umd.min.js","https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js","https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"];
+ const una=u=>new Promise((ok,ko)=>{const s=document.createElement("script");s.src=u;s.onload=()=>window.Chart?ok():ko();s.onerror=()=>{s.remove();ko()};document.head.appendChild(s)});
+ return DB2.lib=U.reduce((p,u)=>p.catch(()=>una(u)),Promise.reject()).catch(e=>{DB2.lib=null;throw e})}
 function dbAgr(L,k){const o={};L.forEach(r=>{const v=(typeof k=="function"?k(r):r[k])||"SIN DATO";o[v]=(o[v]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
 function dbTop(E,n){if(E.length<=n)return E;const r=E.slice(0,n);r.push(["OTROS",E.slice(n).reduce((s,x)=>s+x[1],0)]);return r}
 /* ---------- V122: DASHBOARD GRUPO JM · meta del mes, meta dinámica, horario, embudo, casa/edificio ---------- */
@@ -464,7 +468,10 @@ function tqRd(){const b=document.getElementById("trbox");if(!b)return;const D=TQ
   <div>${tile("☀️","TRAMO 1","8:00 am a "+hm,t1,"#0B8F5F",cmp(t1,A?A.t1:0))}${tile("🌙","TRAMO 2",hh+" a 9:00 pm",t2,"#3B82F6",cmp(t2,A?A.t2:0))}</div>
   <div>${bars}<div class=mu style="font-size:12px;margin-top:6px">Leads de campaña que entraron por hora · verde = tramo 1 · azul = tramo 2${TQX.r=="hoy"||TQX.r=="ayer"?"":" · suma de los días elegidos"}</div></div></div>${tabla}`}
 // el Dashboard se arma con datos que llegan después: se espera a que los gráficos estén en la página
-function dbEsperar(){if(document.getElementById("dbDia")&&document.getElementById("trbox")){dbDibujar();tqCargar();return}if((DB2.try=(DB2.try||0)+1)<80)setTimeout(dbEsperar,150)}
+// V135: espera lo que haga falta mientras sigas en el Dashboard (antes se rendía a los 12 s y quedaba en blanco); un error en un gráfico ya no deja colgado lo demás
+function dbEsperar(){if(document.getElementById("dbDia")&&document.getElementById("trbox")){DB2.try=0;try{dbDibujar()}catch(x){console.log("dbDibujar",x)}try{tqCargar()}catch(x){console.log("tq",x)}
+  if(!window.Chart)dbLib().then(()=>{try{dbDibujar()}catch(_){}}).catch(()=>{document.querySelectorAll("#m canvas").forEach(c=>{const d=document.createElement("p");d.className="mu";d.textContent="No se pudo cargar el gráfico. Toca ↻ o recarga la página.";c.replaceWith(d)})});return}
+ if(tab=="Dashboard"&&(DB2.try=(DB2.try||0)+1)<800)setTimeout(dbEsperar,150)}
 function dbDibujar(){if(!window.Chart||!DB2.data||!document.getElementById("dbDia"))return;DB2.ch.forEach(c=>{try{c.destroy()}catch(_){}});DB2.ch=[];
  const D=DB2.data,P=dbPal(),S=P.s;Chart.defaults.color=P.tx;Chart.defaults.borderColor=P.gr;Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
  const base={responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"bottom",labels:{boxWidth:12,boxHeight:12,usePointStyle:true}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0}}}};
