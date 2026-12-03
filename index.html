@@ -1352,7 +1352,7 @@ function libs(){if(window.__libs)return window.__libs;const u=["https://cdnjs.cl
 /* ---------- actualización automática ---------- */
 try{document.getElementById("sdver").textContent=CRM_VER}catch(_){}
 (function(){let avisado=0;async function rev(){try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const v=(await r.text()).trim();
- if(v&&v!==CRM_VER&&/^V\d+$/.test(v)&&!avisado){avisado=1;let s=10;const b=document.createElement("div");b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99999;background:#1D4ED8;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px";document.body.appendChild(b);
+ if(v&&/^V\d+$/.test(v)&&+v.slice(1)>+CRM_VER.slice(1)&&!avisado){avisado=1;let s=10;const b=document.createElement("div");b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:99999;background:#1D4ED8;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:14px";document.body.appendChild(b);
   const t=setInterval(()=>{const ocup=(typeof LA!="undefined"&&(Object.keys(LA.sel||{}).length||Object.values(LA.no||{}).some(x=>x)||LA.edit))||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
    b.textContent=ocup?"🔄 Hay una versión nueva del CRM · se actualiza cuando termines de escribir":"🔄 Hay una versión nueva del CRM · se actualiza en "+s+" s";if(!ocup)s--;if(s<=0){clearInterval(t);location.reload()}},1000)}}catch(_){}}
  setTimeout(rev,20000);setInterval(rev,120000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rev()})})();
