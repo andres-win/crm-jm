@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V135",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V136",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -290,7 +290,7 @@ const DBC={light:{s:["#2a78d6","#eb6834","#1baf7a","#eda100","#e87ba4","#008300"
  dark:{s:["#3987e5","#d95926","#199e70","#c98500","#d55181","#0ca30c","#9085e9","#e66767"],tx:"#c3c2b7",gr:"#33332f"}};
 const DBE=[["instalada","Instaladas",2],["programada","Programadas",0],["en_proceso","En proceso",3],["caida_recuperable","Recuperables",6],["caida","Caídas",7]];
 function dbPal(){let t="light";try{t=typeof temaActual=="function"?temaActual():(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(_){}return DBC[t]||DBC.light}
-// V135: la librería de gráficos va DENTRO del CRM (lib/); si por algo falla, prueba 2 CDN de respaldo
+// V136: la librería de gráficos va DENTRO del CRM (lib/); si por algo falla, prueba 2 CDN de respaldo
 function dbLib(){if(window.Chart)return Promise.resolve();if(DB2.lib)return DB2.lib;
  const U=["lib/chart.umd.min.js","https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js","https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"];
  const una=u=>new Promise((ok,ko)=>{const s=document.createElement("script");s.src=u;s.onload=()=>window.Chart?ok():ko();s.onerror=()=>{s.remove();ko()};document.head.appendChild(s)});
@@ -331,7 +331,7 @@ async function dbJmH(R,mes,AN){AN=AN||{};const EQ="GRUPO JM";let MT={};try{const
   else bars+=`<rect x="${x+bw*.15}" y="${H-60}" width="${bw*.7}" height="36" rx="3" fill="none" stroke="var(--ln)" stroke-dasharray="3 3"/>`;
   if(mObj)pts.push(`${(x+bw/2).toFixed(1)},${yv(NE[d-1]).toFixed(1)}`);
   if(d<=hoy)acc+=v;lab+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="10" fill="${d==hoy&&act?"currentColor":"#9CA3AF"}" ${d==hoy&&act?'font-weight="700"':""}>${d}</text>`}
- h+=`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>📈 Instaladas por día${mObj?` y meta dinámica (${mObj})`:""}</b><span class=mu><span style="color:#16A34A">■</span> Instaladas del día${mObj?` &nbsp;<span style="color:#F59E0B">- - -</span> Lo que necesitas por día para llegar a ${mObj}`:""}</span></div>
+ h+=`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>📈 Instaladas por día${mObj?` y meta dinámica (${mObj})`:""}</b><span class=mu><span style="color:#16A34A">■</span> Instaladas del día${mObj?` &nbsp;<span style="color:#F59E0B">- - -</span> Lo que necesitas por día para llegar a ${mObj}: <b style="color:#B45309">${hoy<dm?Math.ceil(NE[hoy]):0} por día</b>`:""}</span></div>
  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:6px;color:var(--tx)"><line x1="${x0}" y1="${H-24}" x2="${W}" y2="${H-24}" stroke="var(--ln)"/>${bars}${mObj?`<polyline points="${pts.join(" ")}" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4"/>`:""}${lab}</svg>
  ${act&&mObj?`<div class=mu>Hoy van <b>${diaI[hoy]||0}</b>. ${nI>=mObj?`¡Meta de ${mObj} cumplida!`:falt?`Para llegar a ${mObj} necesitas <b>${f1((mObj-nI)/falt)} por día</b> desde mañana (la línea baja si vas adelantado y sube si te atrasas).`:`Hoy es el último día: faltan <b>${mObj-nI}</b> para ${mObj}.`}</div>`:""}</div>`;
  // --- HORARIO
@@ -468,7 +468,7 @@ function tqRd(){const b=document.getElementById("trbox");if(!b)return;const D=TQ
   <div>${tile("☀️","TRAMO 1","8:00 am a "+hm,t1,"#0B8F5F",cmp(t1,A?A.t1:0))}${tile("🌙","TRAMO 2",hh+" a 9:00 pm",t2,"#3B82F6",cmp(t2,A?A.t2:0))}</div>
   <div>${bars}<div class=mu style="font-size:12px;margin-top:6px">Leads de campaña que entraron por hora · verde = tramo 1 · azul = tramo 2${TQX.r=="hoy"||TQX.r=="ayer"?"":" · suma de los días elegidos"}</div></div></div>${tabla}`}
 // el Dashboard se arma con datos que llegan después: se espera a que los gráficos estén en la página
-// V135: espera lo que haga falta mientras sigas en el Dashboard (antes se rendía a los 12 s y quedaba en blanco); un error en un gráfico ya no deja colgado lo demás
+// V136: espera lo que haga falta mientras sigas en el Dashboard (antes se rendía a los 12 s y quedaba en blanco); un error en un gráfico ya no deja colgado lo demás
 function dbEsperar(){if(document.getElementById("dbDia")&&document.getElementById("trbox")){DB2.try=0;try{dbDibujar()}catch(x){console.log("dbDibujar",x)}try{tqCargar()}catch(x){console.log("tq",x)}
   if(!window.Chart)dbLib().then(()=>{try{dbDibujar()}catch(_){}}).catch(()=>{document.querySelectorAll("#m canvas").forEach(c=>{const d=document.createElement("p");d.className="mu";d.textContent="No se pudo cargar el gráfico. Toca ↻ o recarga la página.";c.replaceWith(d)})});return}
  if(tab=="Dashboard"&&(DB2.try=(DB2.try||0)+1)<800)setTimeout(dbEsperar,150)}
