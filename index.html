@@ -223,7 +223,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V140",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V141",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -803,7 +803,7 @@ async function laLatido(disp){if(LA.busy&&disp===undefined)return;LA.busy=1;cons
  let r;try{r=await sb.rpc("lead_latido",p)}finally{LA.busy=0}
  if(r.error||!r.data){LA.err=r.error?r.error.message:"Link no válido";if(FX.tab=="Leads")laRd();return}LA.err="";const D=r.data;LA.off=Date.now()-new Date(D.ahora).getTime();
  const ant=LA.d?LA.d.leads.map(l=>l.id):null,nuevos=ant?D.leads.filter(l=>!ant.includes(l.id)&&l.estado=="asignado"):[];
- const ids=D.leads.map(l=>l.id+":"+l.estado+":"+(l.tip||"")).join(",")+"|"+D.disponible+"|"+D.hoy.length+"|"+D.cola,antD=LA.d;LA.d=D;
+ const ids=D.leads.map(l=>l.id+":"+l.estado+":"+(l.tip||"")).join(",")+"|"+D.disponible+"|"+D.hoy.length+"|"+D.cola+"|"+JSON.stringify(D.permiso||null),antD=LA.d;LA.d=D;
  if(nuevos.length)laAviso(nuevos.length);laBadge();try{window.asisLA&&asisLA(D,antD)}catch(_){}
  if(FX.tab=="Leads"&&(ids!==LA.ids||disp!==undefined))laRd();LA.ids=ids}
 function laBadge(){const bb=document.getElementById("blb");if(bb&&LA.d)bb.textContent=LA.d.blocs_pend?" ("+LA.d.blocs_pend+")":"";const b=document.getElementById("ltb");if(!b||!LA.d)return;const n=LA.d.leads.filter(l=>l.estado=="asignado").length;b.textContent=n?" ("+n+")":""}
@@ -1017,7 +1017,11 @@ function laRd(){const box=document.getElementById("lbox");if(!box)return;const D
  if(!D){box.innerHTML=`<div class=cd>Conectando…</div>`;return}
  let h=MOV()?`<div class=cd style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px!important;border:2px solid ${D.disponible?"#0B8F5F":"#F59E0B"}"><b style="font-size:14px">${D.disponible?"🟢 Disponible":"⏸ En pausa"} <span class=mu style="font-weight:600">· cola ${D.cola}</span></b><button onclick="laDisp(${!D.disponible})" style="width:auto;margin:0;padding:6px 12px;font-size:13px;${D.disponible?"":"background:#0B8F5F!important;color:#fff!important;border-color:#0B8F5F!important"}">${D.disponible?"⏸ Pausar":"▶ Disponible"}</button></div>`:`<div class=cd style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid ${D.disponible?"#0B8F5F":"var(--ln)"}"><div><b style="font-size:16px">${D.disponible?"🟢 Estás DISPONIBLE":"⏸ Estás EN PAUSA"}</b><br><span class=mu>${D.disponible?((D.simult||1)>1?"Te pueden llegar hasta "+D.simult+" leads a la vez. ":"Te llegan leads solos. ")+(MOV()?"Llámalos en sus primeros 10 min. Con el 📝 bloc no corre tiempo.":"Llama cada número nuevo en sus primeros 10 min. Cuando lo llamas o abres el 📝 bloc queda 🟢 En gestión, y mientras escribes la ficha no corre tiempo. Si lo dejas quieto, primero te avisa y luego pasa al siguiente asesor."):"No te llegan leads nuevos. Ponte disponible para empezar."} · En cola: ${D.cola}</span></div>
  <button onclick="laDisp(${!D.disponible})" style="${D.disponible?"":"background:#0B8F5F!important;color:#fff!important;border-color:#0B8F5F!important"}">${D.disponible?"⏸ Pausar":"▶ Ponerme disponible"}</button></div>`;
- if(D.horario&&D.horario.abierto===false)h+=`<div class=cd style="border:2px solid #F59E0B"><b>🕘 Fuera del horario de gestión</b><p class=mu style="margin:4px 0 0">Hoy: ${e(D.horario.hoy||"")}${D.horario.motivo?" ("+e(D.horario.motivo)+")":""}. Ahora no se reparten leads nuevos (los que te deriven a mano sí te llegan). Próximo inicio: <b>${e(D.horario.prox||"—")}</b>. Tus agendados siguen aquí.</p></div>`;
+ if(D.horario&&D.horario.abierto===false){const P=D.permiso,okP=P&&P.estado=="aprobado"&&new Date(P.hasta)>Date.now()-(LA.off||0);
+  h+=okP?`<div class=cd style="border:2px solid #16A34A"><b>✅ Tienes permiso para gestionar hasta las ${pmH(P.hasta)}</b><p class=mu style="margin:4px 0 0">Aprobó ${e(P.aprobo||"")}. Ya te caen números automáticos. Cuando se cumpla la hora dejas de recibir nuevos y terminas los que tengas.</p></div>`
+  :`<div class=cd style="border:2px solid #F59E0B"><b>🕘 Fuera del horario de gestión</b><p class=mu style="margin:4px 0 0">Hoy: ${e(D.horario.hoy||"")}${D.horario.motivo?" ("+e(D.horario.motivo)+")":""}. Ahora no se reparten leads nuevos (los que te deriven a mano sí te llegan). Próximo inicio: <b>${e(D.horario.prox||"—")}</b>. Tus agendados siguen aquí.</p>
+  ${P&&P.estado=="pedido"?`<p style="margin:8px 0 0"><b>⏳ Pediste permiso a las ${pmH(P.pedido)}.</b> <span class=mu>Esperando que te aprueben; puedes quedarte conectada.</span></p><button class=g style="width:auto;margin:8px 0 0" onclick="laPermiso('cancelar')">Cancelar pedido</button>`
+   :`${P&&P.estado=="rechazado"?`<p style="margin:8px 0 0"><b>❌ No se aprobó esta vez.</b></p>`:""}<button style="width:auto;margin:10px 0 0;background:#FF7A1A;border-color:#FF7A1A;color:#fff" onclick="laPermiso('pedir')">🙋 ${P&&P.estado=="rechazado"?"Volver a pedir":"Pedir permiso para gestionar"}</button>`}</div>`}
  if(LA.err)h+=`<div class=cd><span class=er>${e(LA.err)}</span></div>`;
  if(LA.venta)h+=`<div class=cd style="border:2px solid #0B8F5F"><b>✔ Venta registrada</b> <span class=mu>${e(LA.venta.numero)}</span><div style="margin-top:8px"><button onclick="laFicha()" style="background:#0B8F5F!important;color:#fff!important;border-color:#0B8F5F!important">📝 Llenar ficha con este lead</button> <button class=g style="width:auto;display:inline" onclick="LA.venta=null;laRd()">Después</button></div></div>`;
  const L=D.leads,NU=L.filter(l=>l.estado!="retenido").sort((a,b)=>(b.fijo?1:0)-(a.fijo?1:0)),AG=L.filter(l=>l.estado=="retenido").sort((a,b)=>(a.agenda?new Date(a.agenda):9e15)-(b.agenda?new Date(b.agenda):9e15));
@@ -1546,6 +1550,33 @@ function rpRd(){const b=document.getElementById("lsb");if(!b||LV.v!="reporte")re
  <div style="margin-top:10px;padding:14px;border-radius:12px;background:var(--bg);white-space:pre-wrap;font-size:14px;line-height:1.55;max-width:560px">${RP.load?"Generando…":rpHTML(RP.txt||"")}</div></div>
  <div class=cd><b>💬 Envío por WhatsApp</b><p class=mu style="margin:4px 0 0">A las 12:00 y al cierre, genera el reporte aquí, presiona <b>📋 Copiar para WhatsApp</b> y pégalo en el grupo (o usa <b>💬 Abrir WhatsApp</b>).</p></div>`}
 
+/* ---------- Permisos fuera de horario (V141) ---------- */
+const pmH=t=>t?new Date(t).toLocaleTimeString("es-PE",{hour:"numeric",minute:"2-digit",timeZone:"America/Lima"}).replace(/\s*p\.\s*m\./," pm").replace(/\s*a\.\s*m\./," am"):"—";
+async function laPermiso(a){const{error}=await sb.rpc("asesor_permiso",{p_codigo:FX.code,p_accion:a});if(error)return alert(error.message);laLatido()}
+const PM={d:null,i:0};
+const pmPuede=()=>typeof rol!="undefined"&&["admin","jefe","supervisor"].includes(rol)&&!(typeof FX!="undefined"&&FX.code);
+function pmOpc(hi){const m=/(\d{1,2}):(\d{2})\s*a\s*(\d{1,2}):(\d{2})/.exec(hi&&hi.hoy||""),L=new Date(new Date().toLocaleString("en-US",{timeZone:"America/Lima"})),mi=L.getHours()*60+L.getMinutes(),at=x=>new Date(Date.now()+(x-mi)*60000),O=[];
+ if(m&&mi<+m[1]*60+ +m[2])O.push(["Hasta que empiece ("+m[1]+":"+m[2]+")",at(+m[1]*60+ +m[2])],["30 minutos",at(mi+30)],["1 hora",at(mi+60)]);
+ else if(m){O.push(["1 hora",at(mi+60)],["2 horas",at(mi+120)]);if(mi<21*60+30)O.push(["Hasta las 10 pm",at(22*60)])}
+ else O.push(["1 hora",at(mi+60)],["2 horas",at(mi+120)],["4 horas",at(mi+240)]);
+ return O}
+async function pmCargar(){if(!pmPuede())return;const{data,error}=await sb.rpc("crm_permisos");if(error||!data||!data.puede)return;const ant=PM.d?PM.d.l.filter(x=>x.e=="pedido").map(x=>x.id):null;PM.d=data;pmRd();
+ if(ant){const nv=data.l.filter(x=>x.e=="pedido"&&!ant.includes(x.id));if(nv.length)try{const a=new AudioContext(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();o.stop(a.currentTime+.15)}catch(_){}}
+ if(typeof LV!="undefined"&&LV.v=="horario")try{hoRd()}catch(_){}}
+function pmIni(){if(!pmPuede()||PM.i)return;PM.i=setInterval(pmCargar,20000);pmCargar()}
+async function pmDar(aid,iso){if(!aid||!iso)return;const{error}=await sb.rpc("crm_permiso_dar",{p_asesor:aid,p_hasta:iso});if(error)return alert(error.message);pmCargar()}
+async function pmNo(id){const{error}=await sb.rpc("crm_permiso_no",{p_id:id});if(error)return alert(error.message);pmCargar()}
+function pmRd(){let w=document.getElementById("pmw");const L=(PM.d&&PM.d.l||[]).filter(x=>x.e=="pedido"||(x.e=="aprobado"&&new Date(x.h)>Date.now()));
+ if(!L.length){if(w)w.remove();return}if(!w){w=document.createElement("div");w.id="pmw";document.body.appendChild(w)}
+ const O=pmOpc(PM.d.hi);
+ w.innerHTML=L.map(x=>x.e=="pedido"?`<div class="pmc pmp"><b>🙋 ${e(x.a)} quiere gestionar fuera de horario</b><small>Pidió a las ${pmH(x.pe)}${x.eq?" · "+e(x.eq):""}${x.on?"":" · ahora no está conectada"}</small><div>${O.map(o=>`<button onclick="pmDar('${x.aid}','${o[1].toISOString()}')">✅ ${o[0]}</button>`).join("")}<button class=pmno onclick="pmNo(${x.id})">❌ No</button></div></div>`
+  :`<div class="pmc pmok"><b>✅ ${e(x.a)} gestionando hasta las ${pmH(x.h)}</b><small>Aprobó ${e(x.ap||"")} · ${x.n} número${x.n==1?"":"s"} repartido${x.n==1?"":"s"}</small><div><button onclick="pmDar('${x.aid}','${new Date(new Date(x.h).getTime()+1800000).toISOString()}')">+30 min</button><button class=pmno onclick="pmNo(${x.id})">Quitar permiso</button></div></div>`).join("")}
+function pmCard(){if(!pmPuede())return"";const A=(typeof LS!="undefined"&&LS.d&&LS.d.asesores)||[],O=pmOpc(PM.d&&PM.d.hi),H=(PM.d&&PM.d.l||[]).filter(x=>x.e!="pedido");
+ const E={aprobado:"aprobado",vencido:"terminó",quitado:"quitado",rechazado:"no aprobado",cancelado:"canceló"};
+ return`<div class=cd><b>🙋 Permisos fuera de horario</b><p class=mu style="margin:4px 0 8px">Fuera del horario, a una asesora con permiso le caen números automáticos solo a ella. Pueden dar permiso Josue, jefes y supervisores.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id=pma style="max-width:220px;margin:0">${A.map(a=>`<option value="${a.id}">${e(a.n)}${a.on?" 🟢":""}</option>`).join("")}</select><select id=pmh style="max-width:240px;margin:0">${O.map(o=>`<option value="${o[1].toISOString()}">${o[0]}</option>`).join("")}</select><button class=g style="width:auto;margin:0" onclick="pmDar(document.getElementById('pma').value,document.getElementById('pmh').value)">✅ Dar permiso</button></div>
+ ${H.length?`<div class=tw style="margin-top:10px;overflow-x:auto"><table><tr><th>Fecha</th><th>Asesora</th><th>Pidió</th><th>Aprobó</th><th>Hasta</th><th>Estado</th><th>Números</th></tr>${H.map(x=>`<tr><td>${new Date(x.re||x.pe).toLocaleDateString("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"2-digit",year:"numeric"})}</td><td>${e(x.a)}</td><td>${x.pe?pmH(x.pe):"—"}</td><td>${e(x.ap||"—")}</td><td>${x.h?pmH(x.h):"—"}</td><td>${E[x.e]||e(x.e)}</td><td>${x.n}</td></tr>`).join("")}</table></div>`:`<p class=mu style="margin:8px 0 0">Aún no hay permisos.</p>`}</div>`}
+
 /* ---------- Horario de gestión ---------- */
 const HO={d:null};
 async function hoCargar(){const b=document.getElementById("lsb");if(b&&!HO.d)b.innerHTML=lsTabs()+`<div class=cd>Cargando horario…</div>`;const{data,error}=await sb.rpc("crm_horario_get");if(error){if(b)b.innerHTML=lsTabs()+`<div class=cd>${e(error.message)}</div>`;return}HO.d=data;hoRd()}
@@ -1555,7 +1586,8 @@ async function hoDia(){const g=k=>document.getElementById("hd"+k).value,ac=g("t"
 async function hoCfg(){for(const[k,id]of[["leads_simultaneos","cfs"],["wsp_horas","cfw"]]){const{error}=await sb.rpc("crm_config_set",{p_clave:k,p_valor:String(document.getElementById(id).value).trim()});if(error)return alert(error.message)}alert("Guardado ✔");hoCargar()}
 async function hoNq(on){if(!confirm(on?"¿Quitar el tiempo límite por HOY? Nadie perderá sus números hasta tipificarlos.":"¿Volver al tiempo normal? Los números sin gestionar vuelven a tener reloj."))return;const hoy=new Date().toLocaleDateString("en-CA",{timeZone:"America/Lima"});const{error}=await sb.rpc("crm_config_set",{p_clave:"no_quitar_hasta",p_valor:on?hoy:"2000-01-01"});if(error)return alert(error.message);hoCargar()}
 async function hoDel(f){if(!confirm("¿Quitar este cambio? Ese día vuelve al horario normal."))return;const{error}=await sb.rpc("crm_horario_dia_borrar",{p_fecha:f});if(error)alert(error.message);hoCargar()}
-function hoRd(){const b=document.getElementById("lsb");if(!b||LV.v!="horario"||!HO.d)return;const H=HO.d,I=H.info||{},ed=PUEDE_HOR(),dis=ed?"":"disabled";
+function hoRd(){try{hoRd0()}finally{const b=document.getElementById("lsb");if(b&&LV.v=="horario"&&HO.d&&pmPuede()){b.insertAdjacentHTML("beforeend",pmCard());if(!PM.d)pmCargar()}}}
+function hoRd0(){const b=document.getElementById("lsb");if(!b||LV.v!="horario"||!HO.d)return;const H=HO.d,I=H.info||{},ed=PUEDE_HOR(),dis=ed?"":"disabled";
  b.innerHTML=lsTabs()+`<div class=cd style="border:2px solid ${I.abierto?"#0B8F5F":"#F59E0B"}"><b>${I.abierto?"🟢 Ahora se está gestionando":"🕘 Ahora NO se gestiona"}</b> <span class=mu>· hoy: ${e(I.hoy||"")}${I.motivo?" ("+e(I.motivo)+")":""}${I.abierto?"":" · próximo inicio: "+e(I.prox||"—")}</span>
  <p class=mu style="margin:4px 0 0">Fuera del horario los leads no se reparten ni vencen; esperan en cola hasta que empiece la gestión. Los <b>derivados a mano</b> sí le llegan a esa asesora apenas se conecte (aunque sea antes de las 9), y sus 30 min cuentan desde que empieza la gestión.</p></div>
  <div class=cd><b>Reparto de leads</b> <span class=mu>· ahora: <b>${H.simult||1}</b> lead(s) a la vez por asesor${(H.modo||"auto")=="auto"?" (automático: el CRM sube a 2 o 3 cuando hay más leads que asesores conectados y baja a 1 cuando se normaliza)":""}</span>
@@ -1712,7 +1744,7 @@ async function init(){if(code){localStorage.crm_a=code;return asesora()}const{da
  if(rol=="asesor"){const c=await sb.rpc("crm_mi_codigo");if(c.data){code=c.data;return asesora()}
   $("#m").innerHTML=`<div class=cd><b>Tu usuario no está vinculado a un asesor activo.</b><p class=mu>Pide al supervisor que revise que tu nombre de usuario sea el mismo con el que apareces en las ventas.</p></div>`;$("#sl").innerHTML=`<button class=g onclick=out()>Salir</button>`;return}
  if(!TABS[rol]){$("#m").innerHTML=`<div class=cd>El rol «${e(rol)}» no es válido. Avisa al supervisor.</div>`;$("#sl").innerHTML=`<button class=g onclick=out()>Salir</button>`;return}
- const p=await sb.from("planes").select("*").order("id");planes=p.data||[];tab=TABS[rol][0];rd();try{asisInit()}catch(_){};syIniciar()}
+ const p=await sb.from("planes").select("*").order("id");planes=p.data||[];tab=TABS[rol][0];rd();try{asisInit()}catch(_){};try{pmIni()}catch(_){};syIniciar()}
 /* ---------- salud de la sincronización con las hojas ---------- */
 const SY={t:null};
 function syIniciar(){if(SY.t||!(MANDO(rol)||["back_office","back_data"].includes(rol)))return;syCargar();SY.t=setInterval(syCargar,60000)}
@@ -2562,6 +2594,11 @@ body.co .ng,body.co #nv .ngt{display:none}
 #mpan .mh{display:flex;gap:10px;align-items:center}#mpan .mh svg{width:52px;height:auto}#mpan .mt{font-size:13.5px;line-height:1.45;margin:8px 0}
 #mpan button.g{width:100%;justify-content:flex-start;text-align:left;margin-top:6px;font-weight:600}
 body.lg #mfab,body.lg #mpan{display:none}
+#pmw{position:fixed;top:64px;right:16px;z-index:960;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+.pmc{background:#0F1A38;color:#E8ECF7;border-radius:14px;padding:11px 13px;box-shadow:0 12px 30px rgba(0,0,0,.35);border:2px solid #60A5FA}.pmc.pmok{border-color:#16A34A;padding:8px 12px}
+.pmc b{display:block;font-size:14px}.pmc small{display:block;color:#9AA6C6;font-size:12px;margin-top:2px}.pmc div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pmc button{width:auto;margin:0;min-height:34px;padding:5px 10px;font-size:13px;background:#16A34A!important;border:0!important;color:#fff!important;border-radius:9px}.pmc button.pmno{background:transparent!important;border:1px solid #7F1D1D!important;color:#FCA5A5!important}
+.pmc.pmok button{background:#16244C!important}
 /* asistente JM V138 */
 #mfab,#mpan{display:none!important}
 #asf{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:950;width:62px;height:62px;border-radius:50%;padding:0;min-height:0;border:3px solid #FF7A1A;background:radial-gradient(circle at 50% 40%,#1E3270,#0E1B3D);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;transition:transform .2s}
