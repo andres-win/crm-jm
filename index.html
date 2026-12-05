@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V151",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V152",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -2084,7 +2084,7 @@ async function edUbicar(){const v=(document.getElementById("edgq")||{}).value||"
   if(!j.length)return alert("No encontré esa dirección. Prueba con «calle número, distrito» o pega las coordenadas.");edRevisar(+(+j[0].lat).toFixed(6),+(+j[0].lon).toFixed(6))}catch(_){alert("No se pudo buscar la dirección. Pega las coordenadas.")}}
 async function edCarga(){try{ED.d=FX.code?await sb.rpc("app_edificios",{p_codigo:FX.code}).then(r=>{if(r.error)throw r.error;return r.data||[]}):await allT("edificios",edCols,"id")}catch(x){ED.d=null;const el=$("#edr");if(el)el.innerHTML=`<div class=cd>No se pudo leer los predios. Si es la primera vez, falta ejecutar el SQL de predios.<br><small class=mu>${e(x.message||String(x))}</small></div>`;return}
  const s=$("#ed_d");if(s){const v=s.value;s.innerHTML='<option value="">Todos los distritos</option>'+(()=>{const c={};ED.d.forEach(x=>{if(x.distrito)c[x.distrito]=(c[x.distrito]||0)+1});return Object.keys(c).sort().map(d=>`<option value="${e(d)}" ${d==v?"selected":""}>${e(d)} (${c[d]})</option>`).join("")})()}}
-async function cov(){await edCarga();edAvance();edRes();edMapa();clearInterval(EMP.iv);EMP.iv=setInterval(()=>{if(document.getElementById("edmap"))edRefrescar();else{clearInterval(EMP.iv);EMP.iv=null}},120000)}
+async function cov(){await edCarga();edAvance();edRes();edMapa();clearInterval(EMP.iv);EMP.iv=setInterval(()=>{if(document.getElementById("edmap")||document.getElementById("fawt"))edRefrescar();else{clearInterval(EMP.iv);EMP.iv=null}},120000)}
 function edRes(){if(!ED.d)return;clearTimeout(EMP.rt);EMP.rt=setTimeout(edMapaRes,350);const pq=edCoord($("#eq").value),dd=$("#ed_d").value,pt=edCoord($("#ep").value),P=Array.isArray(pt)?pt:Array.isArray(pq)?pq:null,q=P&&Array.isArray(pq)?"":edN($("#eq").value).trim();
  if(q.length<3&&!P&&!dd){$("#edr").innerHTML=`<p class=mu style="text-align:center;margin:30px 0">Ingresa al menos 3 caracteres para buscar predios${ED.d.length?`<br><small>${ED.d.length} predios cargados</small>`:""}</p>`;return}
  let L=ED.d.filter(x=>(!dd||x.distrito==dd)&&(q.length<3||edN([x.nombre,x.direccion,x.distrito,x.agencia,x.torres].join(" ")).includes(q)));
@@ -2113,7 +2113,7 @@ async function edGuardar(){const R=ED.pend;if(!R||!R.length)return;const m={};
  const F=Object.values(m);
  for(let i=0;i<F.length;i+=150){const{error}=await sb.rpc("edificios_cargar",{p_filas:F.slice(i,i+150)});if(error)return msg(error.message)}
  const rv=F.filter(r=>r.obs&&r.obs.includes("corridos")).length;msg("");ED.pend=null;$("#ei").value="";$("#eip").innerHTML=`<p style="margin:8px 0"><b>Guardados ${F.length} predio(s)</b>${ED.nue!=null?` · ${ED.nue} nuevo(s)`:""}.${rv?` <span class="ch bad">${rv} con datos corridos en la fuente: búscalos con la nota «revisar»</span>`:""}</p>`;await edRefrescar()}
-async function edRefrescar(){await edCarga();EDIF=null;EDIF_T=0;try{edAvance()}catch(_){}edRes();if(EMP.dib)EMP.dib()}
+async function edRefrescar(){await edCarga();EDIF=null;EDIF_T=0;try{edAvance()}catch(_){}edRes();if(EMP.dib)EMP.dib();try{if(FA.m)faPinta()}catch(_){}}
 function edCerrar(){const o=document.getElementById("edmo");if(o)o.remove()}
 const EDF=[["Nombre","nombre"],["Dirección","direccion"],["Distrito","distrito"],["Coordenadas (latitud, longitud)","coord"],["Torres habilitadas","torres"],["Total de torres","total_torres"],["HPS","hps"],["Agencia asignada","agencia"],["Fecha de habilitación (AAAA-MM-DD)","fecha_hab"],["Exclusividad","exclusividad"],["Fin de exclusividad (AAAA-MM-DD)","fin_excl"],["Promo 1 sol","promo"],["Alerta promo","alerta"],["Observación","obs"]];
 function edEditar(id){const x=ED.d.find(r=>String(r.id)==String(id));if(!x)return;let o=document.getElementById("edmo");
