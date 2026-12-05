@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V147",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V148",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1923,7 +1923,7 @@ async function faEval(la,ln){const box=document.getElementById("fares");if(!box)
  if(FA.m){if(FA.mk)FA.mk.remove();FA.mk=L.marker([la,ln],{icon:L.divIcon({className:"",html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 3 25 3 16a14 14 0 0 1 28 0c0 9-14 27-14 27z" fill="#FF6B00" stroke="#7a2e00" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>`,iconSize:[34,44],iconAnchor:[17,43]}),interactive:false}).addTo(FA.ly.g)}
  const[r,wv]=await Promise.all([sb.rpc("geo_eval",{p_lat:la,p_lng:ln}),sb.rpc("crm_cob_punto",{p_lat:la,p_lng:ln})]);if(r.error){box.innerHTML=`<p class=er>${e(r.error.message)}</p>`;return}
  const W=wv&&wv.data;
- const d=r.data,ev=d.ev||{},wIn=W&&(W.edif||(W.capas||[]).some(x=>/COBERTURA/.test(x))),k=(d.nivel||"x")=="x"&&wIn?"p":(d.nivel||"x"),nv=FANV[k],zn=(typeof edZona=="function"&&window.ZONAS)?edZona(la,ln):null;FA.res=d;
+ const d=r.data,ev=d.ev||{},wIn=W&&(W.edif||(W.capas||[]).some(x=>/COBERTURA/.test(x))),k=wIn?"c":(d.nivel||"x"),nv=FANV[k],zn=(typeof edZona=="function"&&window.ZONAS)?edZona(la,ln):null;FA.res=d;
  const urbT=d.urb?"cerca de "+d.urb:"";const ttl=(d.mz?`Mz ${e(d.mz)}${d.lt?" Lt "+e(d.lt):""}`:"Punto en el mapa"),sub=[urbT,d.dist].filter(Boolean).map(e).join(" · ")||"Fuera de Lima / Callao";
  const P=[];
  if(W)P.push(W.edif?`🗺️ <b>Mapa WIN:</b> edificio habilitado · ${e(W.edif.n||"")}`:(W.capas||[]).some(x=>/COBERTURA/.test(x))?`🗺️ <b>Mapa WIN: dentro de cobertura</b>`:`⚠️ <b>Mapa WIN: fuera de cobertura</b> · confírmalo en Winforce`);
@@ -1934,7 +1934,7 @@ async function faEval(la,ln){const box=document.getElementById("fares");if(!box)
  if(!+ev.i100&&!+ev.i_mz)P.push(`⚪ No tenemos instaladas a menos de 100 m`);
  if(zn)P.push(zn[0]=="ROJA"?`⛔ <b>Zona roja</b>${zn[1]?" · "+e(zn[1]):""} (se puede vender con cuidado)`:zn[0]=="ZONA F"?`⚠️ <b>Zona F</b>`:`🛡️ No es zona roja`);
  (d.edif||[]).forEach(x=>P.push(`🏢 Edificio habilitado cerca: <b>${e(x.n)}</b>`));
- const msgN={c:"Hay instalación nuestra en esta misma manzana.",p:(d.nivel||"x")=="x"?"Según el Mapa WIN aquí hay cobertura, pero aún no vendimos en la zona. Confírmalo en Winforce antes de cerrar.":"Hay instalaciones cerca, pero no en esta manzana. Confírmalo en Winforce antes de cerrar.",r:"Aquí se cayeron ventas por cobertura o una asesora reportó que no hay. Revisa en Winforce antes de vender.",x:"Nunca vendimos aquí. Consulta la factibilidad en Winforce."}[k];
+ const msgN={c:wIn?"El Mapa WIN marca esta dirección DENTRO de cobertura.":"Hay instalación nuestra en esta misma manzana.",p:"Hay instalaciones cerca, pero no en esta manzana. Confírmalo en Winforce antes de cerrar.",r:"Aquí se cayeron ventas por cobertura o una asesora reportó que no hay. Revisa en Winforce antes de vender.",x:"Nunca vendimos aquí. Consulta la factibilidad en Winforce."}[k];
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class=fanv style="background:${nv[1]}">${nv[2]} ${nv[0]}</span><div style="text-align:right;font-size:12px"><b style="font-size:14px">${ttl}</b><br><span class=mu>${sub}</span></div></div>
  <div class=fabar>${["r","x","p","c"].map(q=>`<i style="${q==k?`background:${FANV[q][1]};outline:2px solid ${FANV[q][1]}55`:q=="r"?"background:#FCA5A5":q=="p"?"background:#FDE68A":q=="c"?"background:#86EFAC":""}"></i>`).join("")}</div>
  <div class=faleg><span>Sin cobertura</span><span>Sin dato</span><span>Probable</span><span>Confirmada</span></div>
