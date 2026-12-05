@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V154",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V155",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -2024,7 +2024,7 @@ function vO(){const imp=edImp();
  <details class=edlist style="margin-top:10px"><summary class=mu>Avance de carga por distrito</summary><div id=eda style="margin-top:8px"></div></details><div id=edr style="margin-top:12px"></div>${imp}`}
 const EMP={m:null,cap:null,hi:null,pin:null};
 function edTor(x){const o=String(x.torres||"").trim(),nb=x.total_torres||"";
- if(!o||/^\d{4}-\d{2}-\d{2}/.test(o))return{t:"Sin dato",n:nb||"Sin dato"};
+ if(!o||/^\d{4}-\d{2}-\d{2}/.test(o))return{t:+nb==1?"1":"Sin dato",n:nb||"Sin dato"};
  const u=o.toUpperCase().replace(/HABILITAD[AO]S?\s*:?/g," ").replace(/\s+/g," ").trim();let t=o,N=0;
  const m=u.match(/^DEL?\s+([A-Z]|\d+)\s+(?:HASTA|AL|A)\s+([A-Z]|\d+)$/);
  if(m){const a=m[1],b=m[2];if(/^\d+$/.test(a)&&/^\d+$/.test(b)){if(+b>+a&&+b-+a<300){N=+b-+a+1;t="Del "+a+" al "+b}}else if(/^[A-Z]$/.test(a)&&/^[A-Z]$/.test(b)&&b>a){N=b.charCodeAt(0)-a.charCodeAt(0)+1;t="De la "+a+" a la "+b}}
