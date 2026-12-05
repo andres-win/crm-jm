@@ -1923,7 +1923,7 @@ async function faEval(la,ln){const box=document.getElementById("fares");if(!box)
  if(FA.m){if(FA.mk)FA.mk.remove();FA.mk=L.marker([la,ln],{icon:L.divIcon({className:"",html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 3 25 3 16a14 14 0 0 1 28 0c0 9-14 27-14 27z" fill="#FF6B00" stroke="#7a2e00" stroke-width="2"/><circle cx="17" cy="16" r="5" fill="#fff"/></svg>`,iconSize:[34,44],iconAnchor:[17,43]}),interactive:false}).addTo(FA.ly.g)}
  const[r,wv]=await Promise.all([sb.rpc("geo_eval",{p_lat:la,p_lng:ln}),sb.rpc("crm_cob_punto",{p_lat:la,p_lng:ln})]);if(r.error){box.innerHTML=`<p class=er>${e(r.error.message)}</p>`;return}
  const W=wv&&wv.data;
- const d=r.data,ev=d.ev||{},wIn=W&&(W.edif||(W.capas||[]).some(x=>/COBERTURA/.test(x))),k=wIn?"c":(d.nivel||"x"),nv=FANV[k],zn=(typeof edZona=="function"&&window.ZONAS)?edZona(la,ln):null;FA.res=d;
+ const d=r.data,ev=d.ev||{},wIn=W&&(W.edif||(W.capas||[]).some(x=>/COBERTURA/.test(x))),k=wIn?"c":(d.nivel||"x"),nv=wIn?["CON COBERTURA","#16A34A","🟢"]:FANV[k],zn=(typeof edZona=="function"&&window.ZONAS)?edZona(la,ln):null;FA.res=d;
  const urbT=d.urb?"cerca de "+d.urb:"";const ttl=(d.mz?`Mz ${e(d.mz)}${d.lt?" Lt "+e(d.lt):""}`:"Punto en el mapa"),sub=[urbT,d.dist].filter(Boolean).map(e).join(" · ")||"Fuera de Lima / Callao";
  const P=[];
  if(W)P.push(W.edif?`🗺️ <b>Mapa WIN:</b> edificio habilitado · ${e(W.edif.n||"")}`:(W.capas||[]).some(x=>/COBERTURA/.test(x))?`🗺️ <b>Mapa WIN: dentro de cobertura</b>`:`⚠️ <b>Mapa WIN: fuera de cobertura</b> · confírmalo en Winforce`);
