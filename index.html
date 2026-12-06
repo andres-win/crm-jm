@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V157",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V158",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1264,9 +1264,14 @@ function geRd(){const b=document.getElementById("lsb");if(!b||LV.v!="gestion")re
 // FICHA UNIFICADA (jefe y supervisor): junta los blocs de todos los asesores; de cada dato, el más reciente
 async function lsUnif(id,num){const{data,error}=await sb.rpc("crm_ficha_unificada",{p_lead:id});if(error)return alert(error.message);const B=data||[],U={},Q={};
  B.forEach(b=>Object.entries(b.datos||{}).forEach(([k,v])=>{if(v!==""&&v!=null&&!["asesor","canal"].includes(k)){U[k]=v;Q[k]=b.asesor+" · "+lHora(b.actualizado)}}));
- const V={...U};if(V.rfecha)V.rango=isoDMY(V.rfecha)+(TRAMOS[V.rtramo]?" "+TRAMOS[V.rtramo]:"");if(V.tdoc&&V.ndoc)V.ndoc=V.tdoc+" "+V.ndoc;
- const filas=FC.filter(f=>!["canal","asesor","tdoc","torre"].includes(f[0])&&V[f[0]]),notas=B.map(b=>{const n=String(b.texto||"").split(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im)[1];return n&&n.trim()?`<b>${e(b.asesor)}:</b> "${e(n.trim())}"`:""}).filter(Boolean);
- window.LSU=filas.map(f=>f[1]+": "+V[f[0]]).join("\n");
+ // V158: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
+ const V={...U};{const sv=FI,o={_p:{}};FC.forEach(f=>o[f[0]]="");Object.assign(o,U);try{FI=o;const VV=fichaValidar(o).V;Object.keys(VV).forEach(k=>{if(VV[k]!==""&&VV[k]!=null)V[k]=VV[k]})}catch(_){}finally{FI=sv}}
+ if(!V.rango&&V.rfecha)V.rango=isoDMY(V.rfecha)+(TRAMOS[V.rtramo]?" "+TRAMOS[V.rtramo]:"");
+ if(V.torre&&V.condominio&&!N(V.condominio).includes(N(V.torre)))V.condominio=NT(V.condominio)+" - "+NT(V.torre);
+ if(/^\d{4}-\d{2}-\d{2}$/.test(V.fnac||""))V.fnac=isoDMY(V.fnac);
+ if(!Q.condominio&&Q.torre)Q.condominio=Q.torre;if(!Q.pregular&&Q.plan){Q.pregular=Q.plan;Q.ppromo=Q.plan}
+ const filas=FC.filter(f=>!["canal","asesor","torre"].includes(f[0])&&V[f[0]]),notas=B.map(b=>{const n=String(b.texto||"").split(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im)[1];return n&&n.trim()?`<b>${e(b.asesor)}:</b> "${e(n.trim())}"`:""}).filter(Boolean);
+ {let g=0;window.LSU=filas.map(f=>{const sep=g&&f[2]!=g;g=f[2];return(sep?"\n":"")+f[1]+": "+V[f[0]]}).join("\n")}
  let m=document.getElementById("lsum");if(!m){m=document.createElement("div");m.id="lsum";document.body.appendChild(m)}
  m.innerHTML=`<div style="position:fixed;inset:0;background:#0009;z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px" onclick="if(event.target==this)this.parentNode.innerHTML=''"><div class=cd style="max-width:900px;width:100%;max-height:90vh;overflow:auto;margin:0">
  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:17px">📋 Ficha unificada · ${e(num)}</b><span class=ch>Solo jefe y supervisor</span><span style="margin-left:auto;display:flex;gap:6px"><button style="width:auto;margin:0" onclick="navigator.clipboard.writeText(LSU);this.textContent='✔ Copiada'">⧉ Copiar ficha unificada</button><button class=g style="width:auto;margin:0" onclick="document.getElementById('lsum').innerHTML=''">Cerrar</button></span></div>
