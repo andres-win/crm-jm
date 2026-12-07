@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V159",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V160",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -514,7 +514,7 @@ const PLANES=[
   ["MONO 1000MBPS", "LIMA", "MONO", "1000 MBPS", 139, 69.5],
   ["MONO 850MBPS", "LIMA", "MONO", "850 MBPS", 119, 59.5],
   ["MONO 750MBPS", "LIMA", "MONO", "750 MBPS", 109, 54.5],
-  ["MONO 500MBPS", "LIMA", "MONO", "500 MBPS", 99, null],
+  ["MONO 500MBPS", "LIMA", "MONO", "500 MBPS", 99, 49.5],
   ["XGSPON 2.5 GB", "LIMA", "XGSPON", "2.5 GB", 199, 99.5],
   ["XGSPON 2.0 GB", "LIMA", "XGSPON", "2.0 GB", 189, 94.5],
   ["XGSPON 1.5 GB", "LIMA", "XGSPON", "1.5 GB", 169, 139],
@@ -548,6 +548,8 @@ const PLANES_ATQ=[
   ["1000MBPS + WINTV L1MAX PREMIUM", "ATQ", "L1MAX", "1000 MBPS", 149.9, 1]
 ];
 const PROMO_ATQ="S/ 1.00 (2 PRIMEROS MESES)";
+// Mesh que trae el plan (parrilla Lima dic 2026). No se pone solo: es un aviso, porque hay clientes que no lo quieren
+const MESH_INC={"MONO 1000MBPS":2,"1000MBPS + WINTV PREMIUM":2,"1000MBPS + WINTV L1MAX PREMIUM":2,"850MBPS + WINTV L1MAX PREMIUM":1,"850MBPS + DGO HOGAR":1,"1000MBPS + DGO HOGAR":2,"1000MBPS + DGO FULL":2};
 const LIMA_CALLAO=["ANCON","ATE","ATE VITARTE","BARRANCO","BRENA","CARABAYLLO","CHACLACAYO","CHORRILLOS","CIENEGUILLA","COMAS","EL AGUSTINO","INDEPENDENCIA","JESUS MARIA","LA MOLINA","LA VICTORIA","LIMA","CERCADO DE LIMA","LINCE","LOS OLIVOS","LURIGANCHO","CHOSICA","LURIN","MAGDALENA","MAGDALENA DEL MAR","MIRAFLORES","PACHACAMAC","PUCUSANA","PUEBLO LIBRE","PUENTE PIEDRA","PUNTA HERMOSA","PUNTA NEGRA","RIMAC","SAN BARTOLO","SAN BORJA","SAN ISIDRO","SAN JUAN DE LURIGANCHO","SAN JUAN DE MIRAFLORES","SAN LUIS","SAN MARTIN DE PORRES","SAN MIGUEL","SANTA ANITA","SANTA MARIA DEL MAR","SANTA ROSA","SANTIAGO DE SURCO","SURCO","SURQUILLO","VILLA EL SALVADOR","VILLA MARIA DEL TRIUNFO","CALLAO","BELLAVISTA","CARMEN DE LA LEGUA","CARMEN DE LA LEGUA REYNOSO","LA PERLA","LA PUNTA","VENTANILLA","MI PERU"];
 // LIMA PROVINCIAS: se puede vender promoción LIMA o PROVINCIA (ATAQUE no)
 const LIMA_PROV=["BARRANCA","HUACHO","HUALMAY","HUARAL"];
@@ -695,6 +697,7 @@ function fichaHTML(asesores){const{E,V}=fichaValidar(FI),nE=Object.keys(E).lengt
  const sel=(k,ops,val)=>`<select onchange="fSet('${k}',this.value)" ${E[k]?'class="fxbad"':""}><option value="">— Elige —</option>${ops.map(o=>`<option ${o==val?"selected":""}>${e(o)}</option>`).join("")}</select>`;
  const inp=(k,extra)=>`<input value="${e(FI[k])}" ${extra||""} oninput="const p=this.selectionStart;FI['${k}']=this.value.toUpperCase();this.value=FI['${k}'];try{this.setSelectionRange(p,p)}catch(_){}fichaGuardar();fichaEstado()" onchange="fSet('${k}',this.value.toUpperCase())" ${E[k]?'class="fxbad"':""}>`;
  const ctl=k=>{if(k=="zona")return`<input value="${e(FI.zona||"")}" readonly placeholder="Se llena con las coordenadas">`;if(k=="canal")return`<input value="" readonly placeholder="Lo llena quien recibe la ficha">`;if(k=="asesor")return asesores?sel("asesor",asesores,FI.asesor):`<input value="${e(FI.asesor)}" readonly>`;
+  if(k=="mesh"){const mi=!esAtq()&&region()=="LIMA"?MESH_INC[V.plan||FI.plan]:0;return sel(k,OPC.mesh,FI.mesh)+(mi?`<small style="display:block;margin-top:3px;font-size:12px;color:#60A5FA">ℹ️ Este plan incluye ${mi} mesh. Pregunta al cliente si los quiere.</small>`:"")}
   if(OPC[k])return sel(k,OPC[k],FI[k]);if(k=="plan"){if(!esAtq())return sel("plan",planesOpc(),FI.plan);const A=PLANES_ATQ.map(x=>x[0]),R=planesOpc().filter(x=>!A.includes(x)),o=x=>`<option ${x==FI.plan?"selected":""}>${e(x)}</option>`;
    return`<select onchange="fSet('plan',this.value)" ${E.plan?'class="fxbad"':""}><option value="">— Elige —</option><optgroup label="⚡ PROMO ATAQUE · S/ 1.00 (2 primeros meses)">${A.map(o).join("")}</optgroup><optgroup label="Precio normal · no es promo ATAQUE">${R.map(o).join("")}</optgroup></select>`}
   if(k=="ppromo"&&FI.vivienda=="CONDOMINIO"&&V.plan&&!esRuc20()){const b=planPrecio(V.plan,1),nor=b?b.promo:"";if(nor!=PROMO_ATQ){const ed1=ed&&ed.promo&&/^NO/.test(N(ed.promo));return`<select onchange="fSet('promoed',this.value)"><option value="">${e(nor)} (promo normal)</option><option value="1sol" ${FI.promoed=="1sol"?"selected":""}>S/ 1.00 x 2 meses (condominio)</option></select>${FI.promoed=="1sol"&&ed1?`<small style="display:block;color:#F59E0B;margin-top:3px">⚠️ En la cobertura este edificio figura con «Promo 1 sol: ${e(ed.promo)}». Confírmalo antes de enviar.</small>`:""}`}}
@@ -1267,7 +1270,7 @@ function geRd(){const b=document.getElementById("lsb");if(!b||LV.v!="gestion")re
 // FICHA UNIFICADA (jefe y supervisor): junta los blocs de todos los asesores; de cada dato, el más reciente
 async function lsUnif(id,num){const{data,error}=await sb.rpc("crm_ficha_unificada",{p_lead:id});if(error)return alert(error.message);const B=data||[],U={},Q={};
  B.forEach(b=>Object.entries(b.datos||{}).forEach(([k,v])=>{if(v!==""&&v!=null&&!["asesor","canal"].includes(k)){U[k]=v;Q[k]=b.asesor+" · "+lHora(b.actualizado)}}));
- // V159: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
+ // V160: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
  const V={...U};{const sv=FI,o={_p:{}};FC.forEach(f=>o[f[0]]="");Object.assign(o,U);try{FI=o;const VV=fichaValidar(o).V;Object.keys(VV).forEach(k=>{if(VV[k]!==""&&VV[k]!=null)V[k]=VV[k]})}catch(_){}finally{FI=sv}}
  if(!V.rango&&V.rfecha)V.rango=isoDMY(V.rfecha)+(TRAMOS[V.rtramo]?" "+TRAMOS[V.rtramo]:"");
  if(V.torre&&V.condominio&&!N(V.condominio).includes(N(V.torre)))V.condominio=NT(V.condominio)+" - "+NT(V.torre);
