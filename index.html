@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V162",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V163",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -641,7 +641,7 @@ function fichaLeer(txt){const r={};String(txt||"").split(/\r?\n/).forEach(l=>{co
 let EDIF_T=0;async function edifCargar(){if(EDIF&&Date.now()-EDIF_T<180000)return;try{const p=FX.code?{p_codigo:FX.code}:{};const{data,error}=await sb.rpc("app_edificios",p);if(error)throw error;EDIF=data||[];EDIF_T=Date.now();EDIF_ERR="";try{if(FI&&FI.coord&&!FI.vivienda)edifAuto()}catch(_){}fichaRe()}catch(x){EDIF_ERR="No se pudo leer la cobertura";EDIF=null}}
 function dist2(a,b,c,d){const R=6371000,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*R}
 function edifCerca(max){const c=coordNum();if(!c||!EDIF)return[];return EDIF.filter(x=>x.lat!=null&&x.lng!=null).map(x=>({x,m:dist2(c[0],c[1],+x.lat,+x.lng)})).filter(o=>o.m<=(max||120)).sort((a,b)=>a.m-b.m)}
-// V162: con las coordenadas de un edificio que ya está en la base, se marca CONDOMINIO y se llenan sus datos solos
+// V163: con las coordenadas de un edificio que ya está en la base, se marca CONDOMINIO y se llenan sus datos solos
 function edifAuto(){if(FI.vivienda)return;const L=edifCerca(40);if(L.length&&(L.length==1||L[1].m-L[0].m>25)){FI.vivienda="CONDOMINIO";if(FI._p)delete FI._p.vivienda;cobertura(1)}}
 function edifElegir(id){const x=(EDIF||[]).find(y=>String(y.id)==String(id));if(!x)return;FI.vivienda="CONDOMINIO";FI.condominio=NT(x.nombre);FI._ed=x.id;if(x.distrito)FI.distrito=distN(x.distrito);if(x.direccion)FI.direccion=NT(x.direccion);cobertura(1);FI._ed=x.id;fichaGuardar();fichaRe()}
 async function edifAvisar(){const V=fichaValidar(FI).V;try{const p={p_nombre:NT(FI.condominio)||V.condominio,p_direccion:V.direccion,p_distrito:V.distrito,p_coord:V.coord,p_asesor:V.asesor};if(FX.code)p.p_codigo=FX.code;const{error}=await sb.rpc("app_alerta_edificio",p);if(error)throw error;FI._avisado=1;fichaRe()}catch(x){alert("No se pudo avisar: "+(x.message||x))}}
@@ -670,7 +670,7 @@ function fichaValidar(o){const E={},V={},req=(k,f)=>{const v=f?f(o[k]):NT(o[k]);
  const co=String(o.coord).match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{2}\.\d+)\s*$/);if(co&&+co[1]<0&&+co[1]>-18.5&&+co[2]<-68&&+co[2]>-81.5)V.coord=co[1]+", "+co[2];else E.coord=o.coord?"Coordenadas no válidas (ej. -12.0464, -77.0428)":"Falta este dato";
  if(FI.zona&&V.coord)V.zona=FI.zona;else E.zona=window.ZONAS?"Se llena sola al poner coordenadas válidas":"Cargando zonas…";
  ["score","lnac","titular","direccion","piso"].forEach(k=>req(k));
- // V162: con DNI el lugar de nacimiento sale del UBIGEO del DNI (obligatorio): DEPARTAMENTO - PROVINCIA - DISTRITO
+ // V163: con DNI el lugar de nacimiento sale del UBIGEO del DNI (obligatorio): DEPARTAMENTO - PROVINCIA - DISTRITO
  if(!o.tdoc||o.tdoc=="DNI"){const u=String(o.ubg||"");if(!/^\d{6}$/.test(u)){delete V.lnac;E.lnac=u?"El ubigeo tiene 6 números":"Pon el ubigeo del DNI (6 números)"}else{V.ubg=u;if(window.UBG&&UBG[u]){V.lnac=UBG[u];delete E.lnac}else if(window.UBG&&!V.lnac)E.lnac="No encuentro ese ubigeo: revisa el número o escribe el lugar"}}
  const nm=NT(o.nombre);if(nm&&/^[A-ZÁÉÍÓÚÜÑ.' -]+$/.test(nm)&&nm.split(" ").length>=2)V.nombre=nm;else E.nombre=nm?"Solo letras, nombre y apellido":"Falta este dato";
  const td=o.tdoc,nd=String(o.ndoc||"").replace(/[^0-9A-Z]/gi,"").toUpperCase();
@@ -687,7 +687,7 @@ function fichaValidar(o){const E={},V={},req=(k,f)=>{const v=f?f(o[k]):NT(o[k]);
  if(!o.rfecha)E.rango="Elige la fecha de instalación";else if(o.rfecha<hoyISO())E.rango="La fecha ya pasó";else if(!TRAMOS[o.rtramo])E.rango="Elige el tramo";else V.rango=isoDMY(o.rfecha)+" "+TRAMOS[o.rtramo];
  return{E,V}}
 function fichaTexto(V){let t="",g=0;FC.forEach(f=>{if(f[0]=="torre")return;if(g&&f[2]!=g)t+="\n";g=f[2];t+=f[1]+": "+(V[f[0]]??"")+"\n"});return t.trim()}
-function fichaGuardar(){if(typeof FX!="undefined"&&FX.bloc){blPronto(false);return}try{localStorage.setItem("crm_ficha",JSON.stringify(FI))}catch(_){}}
+function fichaGuardar(){if(typeof FX!="undefined"&&FX.bloc){try{blEscribir()}catch(_){}blPronto(false);return}try{localStorage.setItem("crm_ficha",JSON.stringify(FI))}catch(_){}}
 function fichaInit(asesor){try{ubgCargar()}catch(_){}try{FI=JSON.parse(localStorage.getItem("crm_ficha")||"null")||fichaVacia()}catch(_){FI=fichaVacia()}FI._p=FI._p||{};if(asesor)FI.asesor=asesor;edifCargar();zonasCargar()}
 // ---------- Pantalla ----------
 function ubgSet(v){ubgCargar();v=String(v||"").replace(/\D/g,"").slice(0,6);const antes=FI.ubg;FI.ubg=v;FI._lnprev=0;const nm=v.length==6&&window.UBG?UBG[v]:"";if(nm)FI.lnac=nm;else if(antes&&window.UBG&&UBG[antes]&&FI.lnac==UBG[antes])FI.lnac="";if(FI._p)delete FI._p.lnac;fichaGuardar();if(v.length==6||(antes||"").length==6)fichaRe();else fichaEstado()}
@@ -982,13 +982,23 @@ function blHTML(){if(!BL.d)return`<div class=cd>Abriendo el bloc…</div>`;
  return`<div id=blbar></div><div class=blvis><button class="${vf?"g":""}" onclick="BL.vista='b';document.querySelector('.blg').classList.remove('mv-f');this.className='';this.nextElementSibling.className='g'">📝 Bloc de notas</button><button class="${vf?"":"g"}" onclick="BL.vista='f';document.querySelector('.blg').classList.add('mv-f');this.className='';this.previousElementSibling.className='g';window.scrollTo(0,0)">📋 Ficha${nF?` <span style="color:${vf?"#fff":"#F87171"}">· faltan ${nF}</span>`:" ✓"}</button></div><div class=blprog><div style="height:8px;border-radius:4px;background:var(--bg);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(hechos*100/tot)}%;background:#22C55E"></i></div><div class=mu style="font-size:12px;margin-top:3px">${nF?`${hechos} de ${tot} datos · faltan: ${e(Object.keys(fichaValidar(FI).E).slice(0,4).map(k=>(FC.find(f=>f[0]==k)||[k,k])[1].toLowerCase()).join(", "))}${nF>4?"…":""}`:"✓ Ficha completa: ya puedes marcar la venta"}</div></div><div class="blg ${vf?"mv-f":""}"><div id=fbox>${fichaHTML(null)}</div>
  <div class="cd blb"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>📝 Bloc de notas</b><button class=g style="width:auto;margin:0;padding:3px 10px;font-size:12px" onclick="blCerrar();fxRd()">← Mis blocs</button></div>
   <div class=mu style="font-size:12px;margin:2px 0 8px">Escribe como en tu bloc: lo que va después de cada ":" llena la ficha al instante. Debajo de "— notas —" van tus apuntes. Se guarda solo.</div>
-  <textarea id=bltx spellcheck=false oninput="BL.txt=this.value;clearTimeout(BL.tp);BL.tp=setTimeout(()=>{blLeer();fichaRe();blPronto(true);blPintar()},350)">${e(BL.txt)}</textarea>
+  <textarea id=bltx spellcheck=false onblur="if(BL.pendEsc)setTimeout(blEscribir,50)" oninput="BL.txt=this.value;clearTimeout(BL.tp);BL.tp=setTimeout(()=>{blLeer();fichaRe();blPronto(true);blPintar()},350)">${e(BL.txt)}</textarea>
   <div id=blacc></div></div></div>${blBarraMov()}`}
 // lee el bloc y llena la ficha (solo la parte de arriba de "— notas —"); lo que cambiaste a mano en la ficha se respeta
 function blLeer(){const prev=FI,arriba=BL.txt.split(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im)[0];const o=fichaLeer(arriba),m={...prev};m._p={...(prev._p||{})};
  Object.keys(o).forEach(k=>{if(k=="_p"||BL_FUERA.includes(k))return;const v=o[k];if(v!==""&&v!=null){m[k]=v;BL.bk.add(k);delete m._p[k]}else if(BL.bk.has(k)){m[k]="";BL.bk.delete(k)}});
  Object.keys(o._p||{}).forEach(k=>{if(!BL_FUERA.includes(k)){m._p[k]=o._p[k];m[k]=""}});
- m.asesor=prev.asesor||FX.as.nombre;m.canal=prev.canal||"";if(m.distrito&&distOk(m.distrito))m.distrito=distN(m.distrito);FI=m;try{cobertura(true);zonaAuto()}catch(_){}}
+ m.asesor=prev.asesor||FX.as.nombre;m.canal=prev.canal||"";if(m.distrito&&distOk(m.distrito))m.distrito=distN(m.distrito);
+ if(/^\s*\d{6}\s*$/.test(m.lnac||"")){m.ubg=m.lnac.trim();m.lnac=window.UBG&&UBG[m.ubg]?UBG[m.ubg]:m.lnac}
+ FI=m;try{cobertura(true);zonaAuto()}catch(_){}
+ // V163: los automáticos también funcionan escribiendo en el bloc
+ try{if(m.ndoc!=prev.ndoc)dniAuto(m.ndoc||"");if(m.coord!=prev.coord){edifAuto();fraudeRevisar()}if(m.ubg&&m.ubg!=prev.ubg)ubgCargar()}catch(_){}}
+// V163: lo que se llena en la ficha (a mano o solo: nombre por DNI, ubigeo, edificio…) se escribe también en el bloc
+function blValTxt(k){if(k=="rango")return FI.rfecha?isoDMY(FI.rfecha)+(TRAMOS[FI.rtramo]?" "+TRAMOS[FI.rtramo]:""):String(FI.rango||"");const v=FI[k];if(k=="fnac"&&/^\d{4}-\d{2}-\d{2}$/.test(v||""))return isoDMY(v);return v==null?"":String(v)}
+function blEscribir(){if(!FX.bloc||BL.leyendo||typeof BL.txt!="string")return;const ta=document.getElementById("bltx");if(ta&&document.activeElement===ta){BL.pendEsc=1;return}BL.pendEsc=0;
+ const sep=BL.txt.match(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im),i0=sep?sep.index:BL.txt.length,vistos=new Set();
+ const arriba=BL.txt.slice(0,i0).split("\n").map(l=>{const i=l.indexOf(":");if(i<0)return l;const k=fkAprox(N(l.slice(0,i)).replace(/[^A-Z0-9]/g,""));if(!k||BL_FUERA.includes(k)||vistos.has(k))return l;vistos.add(k);const nv=blValTxt(k);if(N(l.slice(i+1).trim())==N(nv))return l;return l.slice(0,i+1)+" "+nv}).join("\n");
+ const nuevo=arriba+BL.txt.slice(i0);if(nuevo!=BL.txt){BL.txt=nuevo;if(ta)ta.value=nuevo}}
 function blCampos(){return Object.keys(FI).filter(k=>!k.startsWith("_")&&!["canal","asesor","campana","leads","tel1","zona","pregular","ppromo"].includes(k)&&String(FI[k]||"").trim()!=="").length}
 function blPronto(escribio){if(!FX.bloc)return;BL.esc=BL.esc||escribio;clearTimeout(BL.ts);BL.ts=setTimeout(()=>blGuardarYa(),1500)}
 async function blGuardarYa(){clearTimeout(BL.ts);if(!BL.id||!FX.code||BL.id!=FX.bloc)return;const esc=!!BL.esc;BL.esc=false;
@@ -1282,7 +1292,7 @@ function geRd(){const b=document.getElementById("lsb");if(!b||LV.v!="gestion")re
 // FICHA UNIFICADA (jefe y supervisor): junta los blocs de todos los asesores; de cada dato, el más reciente
 async function lsUnif(id,num){const{data,error}=await sb.rpc("crm_ficha_unificada",{p_lead:id});if(error)return alert(error.message);const B=data||[],U={},Q={};
  B.forEach(b=>Object.entries(b.datos||{}).forEach(([k,v])=>{if(v!==""&&v!=null&&!["asesor","canal"].includes(k)){U[k]=v;Q[k]=b.asesor+" · "+lHora(b.actualizado)}}));
- // V162: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
+ // V163: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
  const V={...U};{const sv=FI,o={_p:{}};FC.forEach(f=>o[f[0]]="");Object.assign(o,U);try{FI=o;const VV=fichaValidar(o).V;Object.keys(VV).forEach(k=>{if(VV[k]!==""&&VV[k]!=null)V[k]=VV[k]})}catch(_){}finally{FI=sv}}
  if(!V.rango&&V.rfecha)V.rango=isoDMY(V.rfecha)+(TRAMOS[V.rtramo]?" "+TRAMOS[V.rtramo]:"");
  if(V.torre&&V.condominio&&!N(V.condominio).includes(N(V.torre)))V.condominio=NT(V.condominio)+" - "+NT(V.torre);
