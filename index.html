@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V165",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V166",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -995,7 +995,7 @@ const BL_FUERA=["canal","asesor","zona","pregular","ppromo"];   // CANAL lo llen
 function blBoton(l){return`<button class=g style="margin-top:8px;width:100%;border-color:#7C3AED!important;color:#A78BFA!important;font-weight:700" onclick="blAbrir(${l.id})">📝 Bloc de notas${/[a-z]/i.test(l.numero||"")?" (también para @)":""}</button>`}
 function blPlantilla(l){const n=String(l.numero||"").trim(),d=n.replace(/\D/g,""),c=String(l.direccion||"").match(/(-?\d{1,2}\.\d+)\s*,?\s*(-?\d{2,3}\.\d+)/);
  const pre={campana:l.tipo||"",leads:n,tel1:l.tel||(/[a-z]/i.test(n)?"":d.slice(-9)),ndoc:l.dni||"",coord:c?c[1]+", "+c[2]:"",direccion:c?"":(l.direccion||"")};
- let t="",g=0;FC.forEach(f=>{if(BL_FUERA.includes(f[0]))return;if(g&&f[2]!=g)t+="\n";g=f[2];t+=f[1]+": "+(pre[f[0]]||"")+"\n"});return t+"\n— notas —\n"}
+ let t="",g=0;FC.forEach(f=>{if(BL_FUERA.includes(f[0])||f[0]=="rldni"||f[0]=="rlnom")return;if(g&&f[2]!=g)t+="\n";g=f[2];t+=f[1]+": "+(pre[f[0]]||"")+"\n"});return t+"\n— notas —\n"}
 function __blv(){document.body.classList.remove("verErr")}
 async function blAbrir(id){__blv();await blGuardarYa();FX.bloc=id;FX.tab="Ficha";BL.d=null;BL.id=id;BL.msg="";fxRd();
  const{data,error}=await sb.rpc("app_bloc_abrir",{p_codigo:FX.code,p_lead:id});if(error){alert(error.message);FX.bloc=null;fxRd();return}
@@ -1027,7 +1027,11 @@ function blLeer(){const prev=FI,arriba=BL.txt.split(/^\s*[—-]+\s*notas\s*[—-
 function blValTxt(k){if(k=="rango")return FI.rfecha?isoDMY(FI.rfecha)+(TRAMOS[FI.rtramo]?" "+TRAMOS[FI.rtramo]:""):String(FI.rango||"");const v=FI[k];if(k=="fnac"&&/^\d{4}-\d{2}-\d{2}$/.test(v||""))return isoDMY(v);return v==null?"":String(v)}
 function blEscribir(){if(!FX.bloc||BL.leyendo||typeof BL.txt!="string")return;const ta=document.getElementById("bltx");if(ta&&document.activeElement===ta){BL.pendEsc=1;return}BL.pendEsc=0;
  const sep=BL.txt.match(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im),i0=sep?sep.index:BL.txt.length,vistos=new Set();
- const arriba=BL.txt.slice(0,i0).split("\n").map(l=>{const i=l.indexOf(":");if(i<0)return l;const k=fkAprox(N(l.slice(0,i)).replace(/[^A-Z0-9]/g,""));if(!k||BL_FUERA.includes(k)||vistos.has(k))return l;vistos.add(k);const nv=blValTxt(k);if(N(l.slice(i+1).trim())==N(nv))return l;return l.slice(0,i+1)+" "+nv}).join("\n");
+ // V166: las líneas del REPRESENTANTE LEGAL solo van si el cliente es RUC 20 (aparecen debajo de N° DE DOC); si no, se quitan (vacías)
+ const LS=BL.txt.slice(0,i0).split("\n"),lk=l=>{const i=l.indexOf(":");return i<0?"":fkAprox(N(l.slice(0,i)).replace(/[^A-Z0-9]/g,""))},ix=k=>LS.findIndex(l=>lk(l)==k);
+ if(rucEmp()){if(ix("rldni")<0&&ix("rlnom")<0){const j=ix("ndoc");if(j>=0)LS.splice(j+1,0,"DNI REPRESENTANTE LEGAL: ","REPRESENTANTE LEGAL: ")}}
+ else ["rldni","rlnom"].forEach(k=>{const j=ix(k);if(j>=0&&!LS[j].slice(LS[j].indexOf(":")+1).trim())LS.splice(j,1)});
+ const arriba=LS.map(l=>{const i=l.indexOf(":");if(i<0)return l;const k=fkAprox(N(l.slice(0,i)).replace(/[^A-Z0-9]/g,""));if(!k||BL_FUERA.includes(k)||vistos.has(k))return l;vistos.add(k);const nv=blValTxt(k);if(N(l.slice(i+1).trim())==N(nv))return l;return l.slice(0,i+1)+" "+nv}).join("\n");
  const nuevo=arriba+BL.txt.slice(i0);if(nuevo!=BL.txt){BL.txt=nuevo;if(ta)ta.value=nuevo}}
 function blCampos(){return Object.keys(FI).filter(k=>!k.startsWith("_")&&!["canal","asesor","campana","leads","tel1","zona","pregular","ppromo"].includes(k)&&String(FI[k]||"").trim()!=="").length}
 function blPronto(escribio){if(!FX.bloc)return;BL.esc=BL.esc||escribio;clearTimeout(BL.ts);BL.ts=setTimeout(()=>blGuardarYa(),1500)}
