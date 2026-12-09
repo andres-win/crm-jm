@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V169",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V170",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1097,7 +1097,21 @@ function laTick(){if(!LA.d)return;LA.d.leads.forEach(l=>{if(l.estado=="retenido"
  const g=l.llamo||l.bloc!=null||LA.ll[l.id],mm=`${Math.floor(Math.max(0,s)/60)}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
  const h=s<=0?`<span style="color:#EF4444">⏱ Pasando al siguiente…</span>`:s<=300?`<span style="color:#EF4444">⚠️ ${g?"Sin movimiento · ":""}se va en ${mm}</span>${g?` <button style="width:auto;margin:0 0 0 6px;padding:2px 9px;font-size:12px" onclick="laSigo(${l.id})">Sí, sigo</button>`:""}`:g?`<span style="color:#0B8F5F">🟢 En gestión</span>`:`<span style="color:#F59E0B">📞 Llámalo · ${mm}</span>`;
  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}});if(vencio&&!LA.vz){LA.vz=1;setTimeout(()=>{LA.vz=0;laLatido()},3000)}}
+// ===== V170 ➕ REGISTRAR NÚMERO QUE ESTOY ATENDIENDO: la asesora de GRUPO JM que entra antes del horario registra el número del WhatsApp de LEADS
+function laRegHTML(D){if(D.eq!="GRUPO JM")return"";const C=D.camps||[];
+ if(!LA.reg)return`${LA.rok?`<p style="margin:8px 0 0;color:#166534;font-weight:700">${e(LA.rok)}</p>`:""}<p class=mu style="margin:10px 0 0">¿Estás atendiendo un número del WhatsApp de LEADS? Regístralo para poder tipificarlo.</p><button style="width:100%;margin:6px 0 0;border:2px dashed #0F766E;background:#F0FDFA;color:#0F766E;font-weight:700" onclick="LA.reg=1;LA.rok='';LA.rerr='';laRd();setTimeout(()=>{const x=document.getElementById('lrn');if(x)x.focus()},50)">➕ Registrar número que estoy atendiendo</button>`;
+ return`<div id=lareg style="margin-top:10px;padding:10px;border-radius:10px;border:2px solid #0F766E;background:#F0FDFA"><b>➕ Registrar número</b>
+  <label style="display:block;margin:8px 0 0"><span style="display:block;font-size:12.5px;font-weight:600;margin-bottom:3px">Número de WhatsApp</span><input id=lrn style="width:100%" inputmode=tel placeholder="9XX XXX XXX" value="${e(LA.rn||"")}" oninput="LA.rn=this.value"></label>
+  <label style="display:block;margin:8px 0 0"><span style="display:block;font-size:12.5px;font-weight:600;margin-bottom:3px">Nombre (si lo tiene)</span><input id=lrm style="width:100%" placeholder="Opcional" value="${e(LA.rm||"")}" oninput="LA.rm=this.value"></label>
+  <label style="display:block;margin:8px 0 0"><span style="display:block;font-size:12.5px;font-weight:600;margin-bottom:3px">Campaña</span><select id=lrc style="width:100%" onchange="LA.rc=this.value"><option value="">No sé</option>${C.map(c=>`<option ${LA.rc==c?"selected":""}>${e(c)}</option>`).join("")}</select></label>
+  ${LA.rerr?`<p style="margin:8px 0 0;background:#FEE2E2;color:#991B1B;border-radius:8px;padding:8px">⛔ ${e(LA.rerr)}</p>`:""}
+  <div style="display:flex;gap:6px;margin-top:10px"><button id=lrb style="margin:0;background:#0F766E!important;color:#fff!important;border-color:#0F766E!important" onclick="laReg()">Registrar y tipificar</button><button class=g style="margin:0;width:auto" onclick="LA.reg=0;LA.rerr='';laRd()">Cancelar</button></div></div>`}
+async function laReg(){const b=document.getElementById("lrb");if(b){b.disabled=true;b.textContent="Registrando…"}
+ const{data,error}=await sb.rpc("lead_registrar_propio",{p_codigo:FX.code,p_numero:LA.rn||"",p_nombre:LA.rm||"",p_campana:LA.rc||""});
+ if(error){LA.rerr=error.message;if(document.activeElement)document.activeElement.blur();return laRd()}
+ LA.reg=0;LA.rerr="";LA.rn=LA.rm="";LA.rok=data&&data.ya?"Ese número ya estaba en tu lista 👇":"✅ Registrado: ya está en tu lista para tipificarlo 👇";LA.ids=null;laLatido()}
 function laRd(){const box=document.getElementById("lbox");if(!box)return;const D=LA.d;
+ if(LA.reg&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#lareg"))return;   // V170: no se borra lo que está escribiendo
  if(LA.err&&!D){box.innerHTML=`<div class=cd><span class=er>${e(LA.err)}</span></div>`;return}
  if(!D){box.innerHTML=`<div class=cd>Conectando…</div>`;return}
  let h=MOV()?`<div class=cd style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px!important;border:2px solid ${D.disponible?"#0B8F5F":"#F59E0B"}"><b style="font-size:14px">${D.disponible?"🟢 Disponible":"⏸ En pausa"} <span class=mu style="font-weight:600">· cola ${D.cola}</span></b><button onclick="laDisp(${!D.disponible})" style="width:auto;margin:0;padding:6px 12px;font-size:13px;${D.disponible?"":"background:#0B8F5F!important;color:#fff!important;border-color:#0B8F5F!important"}">${D.disponible?"⏸ Pausar":"▶ Disponible"}</button></div>`:`<div class=cd style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid ${D.disponible?"#0B8F5F":"var(--ln)"}"><div><b style="font-size:16px">${D.disponible?"🟢 Estás DISPONIBLE":"⏸ Estás EN PAUSA"}</b><br><span class=mu>${D.disponible?((D.simult||1)>1?"Te pueden llegar hasta "+D.simult+" leads a la vez. ":"Te llegan leads solos. ")+(MOV()?"Llámalos en sus primeros 10 min. Con el 📝 bloc no corre tiempo.":"Llama cada número nuevo en sus primeros 10 min. Cuando lo llamas o abres el 📝 bloc queda 🟢 En gestión, y mientras escribes la ficha no corre tiempo. Si lo dejas quieto, primero te avisa y luego pasa al siguiente asesor."):"No te llegan leads nuevos. Ponte disponible para empezar."} · En cola: ${D.cola}</span></div>
@@ -1105,6 +1119,7 @@ function laRd(){const box=document.getElementById("lbox");if(!box)return;const D
  if(D.horario&&D.horario.abierto===false){const P=D.permiso,okP=P&&P.estado=="aprobado"&&new Date(P.hasta)>Date.now()-(LA.off||0);
   h+=okP?`<div class=cd style="border:2px solid #16A34A"><b>✅ Tienes permiso para gestionar hasta las ${pmH(P.hasta)}</b><p class=mu style="margin:4px 0 0">Aprobó ${e(P.aprobo||"")}. Ya te caen números automáticos. Cuando se cumpla la hora dejas de recibir nuevos y terminas los que tengas.</p></div>`
   :`<div class=cd style="border:2px solid #F59E0B"><b>🕘 Fuera del horario de gestión</b><p class=mu style="margin:4px 0 0">Hoy: ${e(D.horario.hoy||"")}${D.horario.motivo?" ("+e(D.horario.motivo)+")":""}. Ahora no se reparten leads nuevos (los que te deriven a mano sí te llegan). Próximo inicio: <b>${e(D.horario.prox||"—")}</b>. Tus agendados siguen aquí.</p>
+  ${laRegHTML(D)}
   ${P&&P.estado=="pedido"?`<p style="margin:8px 0 0"><b>⏳ Pediste permiso a las ${pmH(P.pedido)}.</b> <span class=mu>Esperando que te aprueben; puedes quedarte conectada.</span></p><button class=g style="width:auto;margin:8px 0 0" onclick="laPermiso('cancelar')">Cancelar pedido</button>`
    :`${P&&P.estado=="rechazado"?`<p style="margin:8px 0 0"><b>❌ No se aprobó esta vez.</b></p>`:""}<button style="width:auto;margin:10px 0 0;background:#FF7A1A;border-color:#FF7A1A;color:#fff" onclick="laPermiso('pedir')">🙋 ${P&&P.estado=="rechazado"?"Volver a pedir":"Pedir permiso para gestionar"}</button>`}</div>`}
  if(LA.err)h+=`<div class=cd><span class=er>${e(LA.err)}</span></div>`;
@@ -1670,7 +1685,7 @@ function pmCard(){if(!pmPuede())return"";const A=(typeof LS!="undefined"&&LS.d&&
 /* ---------- Horario de gestión ---------- */
 const HO={d:null};
 async function hoCargar(){const b=document.getElementById("lsb");if(b&&!HO.d)b.innerHTML=lsTabs()+`<div class=cd>Cargando horario…</div>`;const{data,error}=await sb.rpc("crm_horario_get");if(error){if(b)b.innerHTML=lsTabs()+`<div class=cd>${e(error.message)}</div>`;return}HO.d=data;hoRd()}
-async function hoSem(d){const g=k=>document.getElementById(`hs${k}${d}`);const{error}=await sb.rpc("crm_horario_semana_set",{p_dia:d,p_activo:g("a").checked,p_inicio:g("i").value,p_fin:g("f").value});if(error)alert(error.message);hoCargar()}
+async function hoSem(d){const g=k=>document.getElementById(`hs${k}${d}`);const{error}=await sb.rpc("crm_horario_semana_set",{p_dia:d,p_activo:g("a").checked,p_inicio:g("i").value,p_fin:g("f").value});if(error)alert(error.message);else HC.ok="✅ Guardado: todos los "+hcPl(DIAS[d])+" de "+hcAm(document.getElementById(`hsi${d}`).value)+" a "+hcAm(document.getElementById(`hsf${d}`).value);HC.d=null;hoCargar()}
 async function hoDia(){const g=k=>document.getElementById("hd"+k).value,ac=g("t")!="no";if(!g("f"))return alert("Elige la fecha");
  const{error}=await sb.rpc("crm_horario_dia_set",{p_fecha:g("f"),p_activo:ac,p_inicio:ac?g("i"):null,p_fin:ac?g("x"):null,p_motivo:g("m")});if(error)return alert(error.message);const m=document.getElementById("hdm");if(m)m.value="";alert("Guardado ✔");hoCargar()}
 async function hoCfg(){for(const[k,id]of[["leads_simultaneos","cfs"],["wsp_horas","cfw"]]){const{error}=await sb.rpc("crm_config_set",{p_clave:k,p_valor:String(document.getElementById(id).value).trim()});if(error)return alert(error.message)}alert("Guardado ✔");hoCargar()}
@@ -1689,16 +1704,65 @@ function hoRd0(){const b=document.getElementById("lsb");if(!b||LV.v!="horario"||
  <div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:2px solid ${H.nq?"#0B8F5F":"var(--ln)"};background:${H.nq?"#0B8F5F14":"transparent"};display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
   <span><b>${H.nq?"🟢 Hoy SIN tiempo límite":"⏱️ Tiempo límite normal (10 / 20 min)"}</b><br><small class=mu>${H.nq?"Hoy a nadie se le quita un número por tiempo: se queda con la asesora hasta que lo tipifique. Los SIN COBERTURA se cierran y salen de su lista, como siempre. Mañana vuelve solo a lo normal.":"Si un número no se gestiona a tiempo pasa al siguiente asesor."}</small></span>
   ${ed?`<button style="width:auto;margin:0;${H.nq?"":"background:#0B8F5F!important"}" onclick="hoNq(${H.nq?0:1})">${H.nq?"Volver al tiempo normal":"⏸️ Hoy sin tiempo límite"}</button>`:""}</div></div>${sbHTML(ed)}${eqHTML(ed)}${obeHTML(ed)}
- <div class=cd><b>Horario normal de la semana</b>${ed?"":` <span class=mu>(solo admin, jefe o supervisor pueden cambiarlo)</span>`}<table style="margin-top:8px"><tr><th>Día</th><th>Se gestiona</th><th>Desde</th><th>Hasta</th>${ed?"<th></th>":""}</tr>
- ${H.semana.map(s=>`<tr><td><b>${DIAS[s.dia]}</b></td><td><input type=checkbox id=hsa${s.dia} ${s.activo?"checked":""} ${dis} style="width:auto"></td><td><input type=time id=hsi${s.dia} value="${s.inicio}" ${dis}></td><td><input type=time id=hsf${s.dia} value="${s.fin}" ${dis}></td>${ed?`<td><button class=g style="width:auto;margin:0" onclick="hoSem(${s.dia})">Guardar</button></td>`:""}</tr>`).join("")}</table></div>
- <div class=cd><b>Cambios por fecha</b> <span class=mu>· feriados, días libres, domingo trabajado, quedarse más tiempo…</span>
- ${ed?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px;align-items:end">
-  <label class=fl style="margin:0"><span>Fecha</span><input type=date id=hdf value="${T}"></label>
-  <label class=fl style="margin:0"><span>Ese día</span><select id=hdt onchange="document.getElementById('hdh').style.display=this.value=='no'?'none':'contents'"><option value=no>No se gestiona</option><option value=si>Horario especial</option></select></label>
-  <span id=hdh style="display:none"><label class=fl style="margin:0"><span>Desde</span><input type=time id=hdi value="09:00"></label><label class=fl style="margin:0"><span>Hasta</span><input type=time id=hdx value="18:00"></label></span>
-  <label class=fl style="margin:0"><span>Motivo</span><input id=hdm placeholder="Ej. Feriado, día libre…"></label>
-  <button style="margin:0" onclick="hoDia()">Agregar</button></div>`:""}
- <table style="margin-top:10px"><tr><th>Fecha</th><th>Ese día</th><th>Motivo</th><th>Registró</th>${ed?"<th></th>":""}</tr>${H.dias.length?H.dias.map(d=>`<tr><td><b>${DIAS[new Date(d.fecha+"T12:00").getDay()]} ${e(d.fecha.split("-").reverse().join("/"))}</b></td><td>${d.activo?ch([d.inicio+" a "+d.fin,"pg"]):ch(["No se gestiona","bad"])}</td><td>${e(d.motivo||"—")}</td><td><small>${e(d.por||"")}</small></td>${ed?`<td><button class=g style="width:auto;margin:0" onclick="hoDel('${d.fecha}')">Quitar</button></td>`:""}</tr>`).join(""):`<tr><td colspan=5>Sin cambios: se usa el horario normal.</td></tr>`}</table></div>`}
+ ${hoCalHTML(ed,`<table style="margin-top:8px"><tr><th>Día</th><th>Se gestiona</th><th>Desde</th><th>Hasta</th>${ed?"<th></th>":""}</tr>
+ ${H.semana.map(s=>`<tr><td><b>${DIAS[s.dia]}</b></td><td><input type=checkbox id=hsa${s.dia} ${s.activo?"checked":""} ${dis} style="width:auto"></td><td><input type=time id=hsi${s.dia} value="${s.inicio}" ${dis}></td><td><input type=time id=hsf${s.dia} value="${s.fin}" ${dis}></td>${ed?`<td><button class=g style="width:auto;margin:0" onclick="hoSem(${s.dia})">Guardar</button></td>`:""}</tr>`).join("")}</table>`)}`}
+
+// ===== V170 📅 CALENDARIO DE GESTIÓN: un solo lugar para ver y cambiar el horario por fecha, con registro de cambios
+const HC={mes:null,d:null,sel:null,ok:"",c:0};
+const hcHoy=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Lima"});
+const hcAm=v=>{if(!v)return"";let[h,m]=v.split(":");h=+h;return(h%12||12)+":"+m+(h<12?" am":" pm")};
+const hcFec=f=>{const d=new Date(f+"T12:00");return DIAS[d.getDay()]+" "+f.split("-").reverse().join("/")};
+const hcPl=d=>{d=String(d||"").toLowerCase();return d.endsWith("s")?d:d+"s"};
+const hcH=(a,i,x)=>a?hcAm(i)+" – "+hcAm(x):"No se trabaja";
+const hcMin=(i,x)=>{if(!i||!x)return 0;const[a,b]=i.split(":"),[c,d]=x.split(":");return(+c*60+ +d)-(+a*60+ +b)};
+async function hcCargar(m){HC.mes=m||HC.mes||hcHoy().slice(0,8)+"01";HC.c=1;const{data,error}=await sb.rpc("crm_horario_mes",{p_mes:HC.mes});HC.c=0;if(error){HC.err=error.message;return hoRd()}HC.err="";HC.d=data;hoRd()}
+function hcMover(n){const[y,m]=HC.mes.split("-").map(Number),d=new Date(y,m-1+n,1);HC.mes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";HC.sel=null;HC.ok="";HC.d=null;hcCargar()}
+function hcTipo(x){if(!x.a)return x.n&&x.n.a?"cer":"off";if(!x.e&&!x.m)return"";if(x.n&&!x.n.a)return"ext";if(x.n&&x.i==x.n.i&&x.x<x.n.x)return"cut";return"esp"}
+function hcPick(f){HC.sel=f;HC.ok="";hoRd()}
+async function hcGuardar(){const f=HC.sel,g=k=>document.getElementById("hc"+k),ac=g("t").value=="si",i=g("i").value,x=g("x").value,m=g("m").value.trim();
+ if(ac&&(!i||!x||x<=i))return alert("Revisa las horas: la salida tiene que ser después de la entrada");
+ const{error}=await sb.rpc("crm_horario_dia_set",{p_fecha:f,p_activo:ac,p_inicio:ac?i:null,p_fin:ac?x:null,p_motivo:m});if(error)return alert(error.message);
+ HC.ok="✅ Guardado: "+hcFec(f)+" · "+hcH(ac,i,x);HO.d=null;hoCargar();hcCargar()}
+async function hcNormal(){const f=HC.sel;const{error}=await sb.rpc("crm_horario_dia_borrar",{p_fecha:f});if(error)return alert(error.message);HC.ok="✅ "+hcFec(f)+" vuelve al horario normal";HO.d=null;hoCargar();hcCargar()}
+function hcLog(l){const A=l.antes||{},D=l.despues||{},sem=/^lead_horario:/.test(l.tipo),dia=sem?"Todos los "+hcPl(DIAS[+l.clave]):hcFec(l.clave);
+ const h=o=>!o||!Object.keys(o).length?(sem?"—":"Horario normal"):hcH(o.activo,String(o.inicio||"").slice(0,5),String(o.fin||"").slice(0,5));
+ const q=/^(postgres|claude|supabase)/i.test(l.por||"")?"SISTEMA":String(l.por||"").split("@")[0].replace(/_(jm|ayp)$/,"").replace(/[._]/g," ").toUpperCase()||"—";
+ return`<tr><td><small>${new Date(l.en).toLocaleString("es-PE",{timeZone:"America/Lima",day:"2-digit",month:"2-digit",year:"numeric",hour:"numeric",minute:"2-digit"})}</small></td><td>${e(q)}</td><td><b>${e(dia)}</b></td><td>${e(h(A))}</td><td><b>${e(l.tipo.endsWith("DELETE")?"Horario normal":h(D))}</b></td><td>${e((D.motivo||A.motivo||"")||"—")}</td></tr>`}
+function hoCalHTML(ed,weekly){if(!HC.d){if(!HC.c)hcCargar();return`<div class=cd><b>📅 Calendario de gestión</b><p class=mu>${HC.err?e(HC.err):"Cargando…"}</p></div>`}
+ const D=HC.d,[y,mo]=D.mes.split("-").map(Number),hoy=hcHoy(),C={"":["#fff","var(--ln)"],off:["#F9FAFB","var(--ln)"],ext:["#ECFDF5","#6EE7B7"],esp:["#EFF6FF","#93C5FD"],cut:["#FFF7ED","#FDBA74"],cer:["#FEF2F2","#FCA5A5"]};
+ const MES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][mo-1];
+ let g=["L","M","M","J","V","S","D"].map(x=>`<div style="text-align:center;font-size:11.5px;font-weight:700;color:var(--mu,#6B7280)">${x}</div>`).join("")+"<div></div>".repeat((new Date(y,mo-1,1).getDay()+6)%7);
+ let trab=0,adic=[],mas=0,menos=0,cam=[];
+ D.dias.forEach(x=>{const t=hcTipo(x),[bg,bd]=C[t],dd=+x.f.slice(8),pas=x.f<=hoy;
+  if(x.a&&pas){trab++;if(t=="ext")adic.push(dd)}
+  if(x.a&&x.n&&pas){const df=x.n.a?hcMin(x.i,x.x)-hcMin(x.n.i,x.n.x):hcMin(x.i,x.x);if(df>0)mas+=df;else menos-=df;if(df)cam.push(dd)}
+  if(!x.a&&x.n&&x.n.a&&pas){menos+=hcMin(x.n.i,x.n.x);cam.push(dd)}
+  g+=`<div onclick="hcPick('${x.f}')" style="cursor:pointer;border:1px solid ${bd};background:${bg};border-radius:8px;min-height:58px;padding:4px 5px;font-size:11px;position:relative;${HC.sel==x.f?"outline:2px solid #2563EB;":""}${!x.a&&t=="off"?"color:#9CA3AF;":""}">
+   <b style="font-size:12.5px">${dd}</b>${x.f==hoy?`<span style="position:absolute;top:3px;right:4px;font-size:9px;background:#111827;color:#fff;border-radius:4px;padding:0 4px">HOY</span>`:""}
+   <div style="margin-top:2px;line-height:1.2">${x.a?hcAm(x.i)+" –<br>"+hcAm(x.x):(t=="off"?"No toca":"No se trabaja")}</div>${x.m?`<div style="font-size:10px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e(x.m)}</div>`:""}</div>`});
+ const ley=[["","Normal"],["ext","Día adicional"],["esp","Entrada / salida distinta"],["cut","Salida antes"],["cer","No se trabaja"],["off","No toca"]].map(([k,t])=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px"><i style="width:11px;height:11px;border-radius:3px;display:inline-block;background:${C[k][0]};border:1px solid ${C[k][1]}"></i>${t}</span>`).join("");
+ const s=HC.sel&&D.dias.find(x=>x.f==HC.sel);let edt="";
+ if(s){const pas=s.f<hoy;edt=`<div style="margin-top:12px;padding:12px;border-radius:10px;border:2px solid #2563EB">
+  <b>${e(hcFec(s.f))}</b> <span class=mu>· ${s.e||s.m?"horario especial de este día":"horario normal: "+hcH(s.n&&s.n.a,s.n&&s.n.i,s.n&&s.n.x)}${pas?" · ya pasó: si lo cambias, queda corregido en el historial":""}</span>
+  ${ed?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px;align-items:end">
+   <label class=fl style="margin:0"><span>¿Se trabaja?</span><select id=hct onchange="document.getElementById('hch').style.display=this.value=='no'?'none':'contents'"><option value=si ${s.a?"selected":""}>Sí se trabaja</option><option value=no ${s.a?"":"selected"}>No se trabaja</option></select></label>
+   <span id=hch style="display:${s.a?"contents":"none"}"><label class=fl style="margin:0"><span>Entrada</span><input type=time id=hci value="${s.i||(s.n&&s.n.i)||"09:00"}"></label><label class=fl style="margin:0"><span>Salida</span><input type=time id=hcx value="${s.x||(s.n&&s.n.x)||"18:00"}"></label></span>
+   <label class=fl style="margin:0"><span>Motivo</span><input id=hcm value="${e(s.m||"")}" placeholder="Ej. Ingreso 8 am, feriado…"></label>
+   <button style="margin:0" onclick="hcGuardar()">Guardar este día</button>${s.e?`<button class=g style="margin:0" onclick="hcNormal()">Volver al horario normal</button>`:""}</div>`:`<p class=mu style="margin:6px 0 0">Solo admin, jefe o supervisor pueden cambiarlo.</p>`}</div>`}
+ const fmtH=m=>(m/60).toFixed(1).replace(".0","")+" h";
+ return`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>📅 Calendario de gestión</b>
+  <span style="display:flex;gap:6px;align-items:center"><button class=g style="width:auto;margin:0;padding:4px 10px" onclick="hcMover(-1)">‹</button><b>${MES} ${y}</b><button class=g style="width:auto;margin:0;padding:4px 10px" onclick="hcMover(1)">›</button></span></div>
+  <p class=mu style="margin:4px 0 0">Toca un día para cambiar su horario. El cambio vale <b>solo para ese día</b>; el horario normal de la semana no se toca.</p>
+  ${HC.ok?`<div style="margin-top:8px;background:#DCFCE7;color:#166534;border-radius:8px;padding:9px;font-weight:700">${e(HC.ok)}</div>`:""}
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px">${g}</div>
+  <div style="margin-top:8px;font-size:12px">${ley}</div>${edt}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+   <div style="flex:1;min-width:120px;background:var(--bg2,#F9FAFB);border-radius:8px;padding:8px"><small class=mu>Días trabajados (hasta hoy)</small><b style="display:block;font-size:18px">${trab}</b></div>
+   <div style="flex:1;min-width:120px;background:var(--bg2,#F9FAFB);border-radius:8px;padding:8px"><small class=mu>Días adicionales</small><b style="display:block;font-size:18px">${adic.length}</b><small class=mu>${adic.map(d=>String(d).padStart(2,"0")+"/"+String(mo).padStart(2,"0")).join(" · ")}</small></div>
+   <div style="flex:1;min-width:120px;background:var(--bg2,#F9FAFB);border-radius:8px;padding:8px"><small class=mu>Horas fuera de lo normal</small><b style="display:block;font-size:18px">+${fmtH(mas)}${menos?` <span style="color:#B45309">/ −${fmtH(menos)}</span>`:""}</b><small class=mu>${cam.map(d=>String(d).padStart(2,"0")+"/"+String(mo).padStart(2,"0")).join(" · ")}</small></div></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ Horario normal de la semana</summary><p class=mu style="margin:6px 0 0">Solo cámbialo si el horario cambia <b>para siempre</b>. Para un solo día usa el calendario.</p>${weekly}</details></div>
+ <div class=cd><b>📝 Registro de cambios</b> <span class=mu>· quién cambió el horario, cuándo y de qué a qué</span>
+  <table style="margin-top:8px"><tr><th>Cuándo</th><th>Quién</th><th>Día</th><th>Antes</th><th>Ahora</th><th>Motivo</th></tr>${(D.log||[]).length?D.log.map(hcLog).join(""):`<tr><td colspan=6 class=mu>Todavía no hay cambios registrados.</td></tr>`}</table></div>`}
 
 /* ---------- Metas y unir asesores (Central) ---------- */
 async function cenMeta(a,v){const{error}=await sb.rpc("crm_meta_set",{p_mes:CE.mes,p_asesor:a,p_meta:+v||0});if(error)return alert(error.message);rd()}
