@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V168",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V169",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -612,6 +612,10 @@ const promo1=()=>FI.vivienda=="CONDOMINIO"&&FI.promoed=="1sol"&&!esRuc20();
 function planPrecio(nm,base){const r=planPrecio0(nm);if(r&&!base&&promo1())r.promo=PROMO_ATQ;return r}
 function planPrecio0(nm){const r20=esRuc20()?"SIN PROMO · RUC 20: CON COSTO DE INSTALACIÓN":"";if(esAtq()){const a=PLANES_ATQ.find(x=>x[0]==nm);if(a)return{reg:a[4],promo:r20||PROMO_ATQ,mesh:a[5]}}
  const z=zona3(),p=z=="AMB"?(/ \(PROVINCIA\)$/.test(nm)?PLANES.find(x=>x[0]==nm.replace(/ \(PROVINCIA\)$/,"")&&x[1]=="PROV"):PLANES.find(x=>x[0]==nm&&x[1]=="LIMA")||PLANES.find(x=>x[0]==nm&&x[1]=="PROV")):PLANES.find(x=>x[0]==nm&&x[1]==region());return p?{reg:p[4],promo:r20||(p[5]==null?"SIN PROMO":dinero(p[5])),mesh:0}:null}
+// V169: la torre siempre sale con su palabra: "16" → "TORRE 16" (o "BLOQUE 16" si ese condominio usa bloques en nuestra base)
+function torreTxt(t,cond){t=NT(t);if(!t)return"";if(/^(TORRE|BLOQUE|EDIFICIO|EDIF|PABELLON|ETAPA|SECTOR|MZ|MANZANA|LOTE|INTERIOR|UNICA|ÚNICA)\b/.test(t))return t;
+ let b0=0;t=t.replace(/^(TORR|TOR|T)[.\-\s]*(?=\d)/,"").replace(/^(BLOCK|BLOQ|BLQ|BLK)[.\-\s]*(?=[A-Z0-9])/,()=>{b0=1;return""});
+ const ed=(EDIF||[]).find(x=>N(x.nombre)==N(cond||"")),bq=b0||/BLO|BLK|BLQ/.test(String((ed&&ed.torres)||"")+" "+NT(cond||""));return(bq?"BLOQUE ":"TORRE ")+t}
 function torreSep(s){s=NT(s);if(!s||(EDIF||[]).some(x=>N(x.nombre)==N(s)))return[s,""];const m=s.match(/^(.*?)[\s,\-–]*(\b(?:TORRE|TORR|BLOQUE|BLOQ|BLQ|BLK|PABELLON|PAB|ETAPA)\.?\s*[A-Z0-9]{1,3}|\b(?:TR|BL)\.?\s*\d{1,3}|(?<![A-ZÁÉÍÓÚÑ])(?:ÚNICA|UNICA))$/);return m&&m[1].trim()?[m[1].trim(),m[2].trim()]:[s,""]}
 function fichaVacia(){try{DNI_MSG="";DNI_ULT=""}catch(_){}const o={};FC.forEach(f=>o[f[0]]="");o.rfecha="";o.rtramo="";o._p={};return o}
 // Convierte lo pegado a los valores de los desplegables
@@ -691,7 +695,7 @@ function fichaValidar(o){const E={},V={},req=(k,f)=>{const v=f?f(o[k]):NT(o[k]);
  if(o.fnac){const f=new Date(o.fnac+"T12:00"),edad=(Date.now()-f)/31557600000;if(edad>=18&&edad<=100)V.fnac=isoDMY(o.fnac);else E.fnac="Debe ser mayor de 18 años"}else E.fnac=o._p&&o._p.fnac?"Se pegó «"+o._p.fnac+"»: elige la fecha":"Falta este dato";
  if(/^[^\s@]+@[^\s@]+\.[A-Z]{2,}$/i.test(o.correo))V.correo=String(o.correo).toUpperCase();else E.correo=o.correo?"Correo no válido":"Falta este dato";
  if(NT(o.leads))V.leads=NT(o.leads);else E.leads="Falta este dato";["tel1","tel2","telref"].forEach(k=>{const t=tels9(o[k]);if(t)V[k]=t;else E[k]=o[k]?"Debe ser un celular de 9 números (9…). Si son dos, sepáralos con /":"Falta este dato"});
- if(o.vivienda=="CONDOMINIO"){const tr=NT(o.torre);if(tr)V.torre=tr;else E.torre="Falta torre o bloque (una sola: ÚNICA)";if(NT(o.condominio))V.condominio=NT(o.condominio)+(tr?" - "+tr:"");else E.condominio="Falta el nombre del condominio"}else if(o.vivienda=="CASA")V.condominio="NO APLICA";else E.condominio="Primero elige CASA o CONDOMINIO";
+ if(o.vivienda=="CONDOMINIO"){const tr=NT(o.torre);if(tr)V.torre=tr;else E.torre="Falta torre o bloque (una sola: ÚNICA)";if(NT(o.condominio))V.condominio=NT(o.condominio)+(tr?" -"+torreTxt(tr,o.condominio):"");else E.condominio="Falta el nombre del condominio"}else if(o.vivienda=="CASA")V.condominio="NO APLICA";else E.condominio="Primero elige CASA o CONDOMINIO";
  const di=distN(o.distrito);if(di)V.distrito=di;else E.distrito="Falta este dato";
  if(planesOpc().includes(o.plan)){const p=planPrecio(o.plan);V.plan=o.plan;V.pregular=dinero(p.reg);V.ppromo=p.promo;
   if(p.mesh&&!(+o.mesh>=p.mesh)){o.mesh=String(p.mesh);V.mesh=o.mesh;delete E.mesh}}
@@ -1334,7 +1338,7 @@ async function lsUnif(id,num){const{data,error}=await sb.rpc("crm_ficha_unificad
  // V163: arma la ficha con las MISMAS reglas que la del asesor (torre junto al condominio, fecha DD/MM/AAAA, precios, tipo de doc aparte)
  const V={...U};{const sv=FI,o={_p:{}};FC.forEach(f=>o[f[0]]="");Object.assign(o,U);try{FI=o;const VV=fichaValidar(o).V;Object.keys(VV).forEach(k=>{if(VV[k]!==""&&VV[k]!=null)V[k]=VV[k]})}catch(_){}finally{FI=sv}}
  if(!V.rango&&V.rfecha)V.rango=isoDMY(V.rfecha)+(TRAMOS[V.rtramo]?" "+TRAMOS[V.rtramo]:"");
- if(V.torre&&V.condominio&&!N(V.condominio).includes(N(V.torre)))V.condominio=NT(V.condominio)+" - "+NT(V.torre);
+ if(V.torre&&V.condominio&&!N(V.condominio).includes(N(torreTxt(V.torre,V.condominio))))V.condominio=NT(V.condominio)+" -"+torreTxt(V.torre,V.condominio);
  if(/^\d{4}-\d{2}-\d{2}$/.test(V.fnac||""))V.fnac=isoDMY(V.fnac);
  if(!Q.condominio&&Q.torre)Q.condominio=Q.torre;if(!Q.pregular&&Q.plan){Q.pregular=Q.plan;Q.ppromo=Q.plan}
  const filas=FC.filter(f=>!["canal","asesor","torre"].includes(f[0])&&V[f[0]]),notas=B.map(b=>{const n=String(b.texto||"").split(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im)[1];return n&&n.trim()?`<b>${e(b.asesor)}:</b> "${e(n.trim())}"`:""}).filter(Boolean);
