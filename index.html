@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V172",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V173",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1161,7 +1161,62 @@ function laRd(){const box=document.getElementById("lbox");if(!box)return;const D
   return`<tr><td>${e(x.h)}</td><td><b>${e(x.n)}</b>${x.veces>1?` <span class=mu style="font-size:11px">· ${x.veces} veces</span>`:""}</td><td>${e(x.o=="CAMPAÑA"?laCamp(x.c):(x.o||"—"))}</td>
   ${ed?`<td colspan=2><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class=mu style="font-size:12px">El cliente respondió →</span><select id=lre style="max-width:200px;margin:0" onchange="document.getElementById('lrea').style.display=LAGE.includes(this.value)?'':'none'"><option value="">Elige…</option>${LTIP.filter(t=>t!=x.t).map(t=>`<option>${t}</option>`).join("")}</select><input id=lrea type=datetime-local style="display:none;max-width:210px;margin:0"><button style="width:auto;margin:0" onclick="laRetip(${x.id})">Guardar</button><button class=g style="width:auto;margin:0" onclick="LA.edit=null;laRd()">Cancelar</button></div></td>`
   :`<td>${lTipCh(x.t)}</td><td style="text-align:right">${vent?`<span class=mu title="Las ventas las cambia el supervisor">🔒</span>`:x.id?`<button class=g style="width:auto;margin:0;padding:4px 10px" onclick="LA.edit=${x.id};laRd()">✏️ Cambiar</button>`:""}</td>`}</tr>`}).join("")}</table>`:`<p class=mu style="margin:8px 0 0">${q?"Hoy no gestionaste ese número.":"Aún no gestionas leads hoy."}</p>`}${laHistHTML(q)}</div>`;
- box.innerHTML=h;laTick()}
+ box.innerHTML=h;if(!LA.ver)laTick()}
+
+// ===== V173 👁️ VER EL CRM DE UNA ASESORA (solo mirar): su pantalla "Mis leads" tal cual + avisos para validar la gestión.
+// No la marca conectada, no cambia nada y no corre el reparto (lee crm_ver_asesora).
+const VER={id:null,d:null,t:null,err:"",at:0};
+async function verAbrir(id){VER.id=id;VER.d=null;VER.err="";verPint();await verCargar();clearInterval(VER.t);VER.t=setInterval(verCargar,6000)}
+function verCerrar(){clearInterval(VER.t);VER.id=null;VER.d=null;const o=document.getElementById("verov");if(o)o.remove();document.removeEventListener("keydown",verEsc)}
+function verEsc(ev){if(ev.key=="Escape")verCerrar()}
+async function verCargar(){if(!VER.id)return;const id=VER.id;const{data,error}=await sb.rpc("crm_ver_asesora",{p_asesor:id});if(VER.id!==id)return;if(error)VER.err=error.message;else{VER.d=data;VER.err="";VER.at=Date.now()}verPint()}
+const verH=t=>t?new Date(t).toLocaleTimeString("es-PE",{timeZone:"America/Lima",hour:"numeric",minute:"2-digit"}):"—";
+function verAvisos(D){const A=[],now=Date.now(),R=D.res||{},L=D.leads||[];
+ if(!D.conectada)A.push(["r","🔌",`Desconectada: su CRM no se reporta desde las ${verH(D.visto)}.`]);
+ else if(!D.disponible)A.push(["a","⏸",`Está EN PAUSA (conectada, pero no le llegan números nuevos).`]);
+ L.filter(l=>l.estado!="retenido"&&l.vence).forEach(l=>{const s=(new Date(l.vence)-now)/1000,min=Math.round((now-new Date(l.asignado_en))/60000);
+  if(!l.llamo&&!l.mov_en&&s<=240)A.push([s<=60?"r":"a","⏱",`${l.numero}: le llegó hace ${min} min y no ha llamado ni escrito. ${s>0?`En ${Math.max(1,Math.round(s/60))} min pasa a otra asesora.`:"Está por pasar a otra asesora."}`])});
+ L.filter(l=>l.estado=="retenido"&&l.agenda&&new Date(l.agenda)<now).forEach(l=>A.push(["r","📅",`${l.numero}: agendado para las ${verH(l.agenda)} y todavía no lo vuelve a llamar.`]));
+ (D.caidas||[]).forEach(c=>A.push(["r","📝",`Ficha caída: armó ${c.c} datos del ${c.n} y el número se le fue sin tipificar (${verH(c.t)}).`]));
+ if(D.disponible&&L.length&&R.ult_accion&&now-new Date(R.ult_accion)>15*60000)A.push(["a","😴",`Tiene ${L.length} número(s) y no hace nada en el CRM desde las ${verH(R.ult_accion)}.`]);
+ if((R.sin_gestion||0)>=3)A.push(["a","↩️",`Hoy se le pasaron ${R.sin_gestion} números sin gestión (rotaron a otra).`]);
+ if((R.frescos||0)>=4&&R.frescos_10/R.frescos<.6)A.push(["a","🐢",`Llama tarde a los frescos: solo ${R.frescos_10} de ${R.frescos} en los primeros 10 min.`]);
+ if(!A.length)A.push(["v","✅","Todo en orden: no hay números por perderse ni fichas caídas."]);
+ const C={r:["rgba(239,68,68,.15)","#EF4444"],a:["rgba(245,158,11,.15)","#F59E0B"],v:["rgba(34,197,94,.12)","#22C55E"]};
+ return A.sort((x,y)=>"rav".indexOf(x[0])-"rav".indexOf(y[0])).map(([c,i,t])=>`<div style="background:${C[c][0]};border:1px solid ${C[c][1]};border-radius:10px;padding:7px 10px;margin-top:6px;font-size:13.5px">${i} ${e(t)}</div>`).join("")}
+function verHTML(){const D=VER.d;
+ if(!D)return`<div class=cd style="max-width:1100px;margin:0 auto">${VER.err?`<span class=er>${e(VER.err)}</span>`:"Cargando…"} <button class=g style="width:auto;float:right;margin:0" onclick="verCerrar()">✕ Cerrar</button></div>`;
+ const R=D.res||{},dia=D.dia||{},est=!D.conectada?["Desconectada","#71717A"]:D.disponible?["Conectada · disponible","#16A34A"]:["En pausa","#D97706"];
+ const k=(t,v,s)=>`<div style="background:rgba(127,127,127,.12);border-radius:10px;padding:8px 10px"><div class=mu style="font-size:11.5px">${t}</div><div style="font-size:19px;font-weight:800">${v}</div>${s?`<div class=mu style="font-size:11.5px">${s}</div>`:""}</div>`;
+ return`<div style="max-width:1100px;margin:0 auto;border:2px solid #3B82F6;border-radius:16px;overflow:hidden;background:var(--cd,#0F1736)">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#1E3A8A;color:#fff">
+  <div><b style="font-size:16px">👁️ CRM de ${e(D.nombre)}</b> <span style="background:${est[1]};border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:6px">● ${est[0]}</span> <span style="font-size:12px;opacity:.85;margin-left:6px">${e(D.equipo||"")} · ${e(D.nivel||"")}</span></div>
+  <div style="display:flex;gap:10px;align-items:center"><span style="font-size:12px;opacity:.9">EN VIVO · actualizado ${verH(VER.at)}</span><button class=g style="width:auto;margin:0;background:#fff!important;color:#1E3A8A!important" onclick="verCerrar()">✕ Cerrar</button></div></div>
+ <div style="padding:6px 14px;background:rgba(59,130,246,.15);font-size:12.5px">Solo estás mirando: no la marcas conectada, no le cambias nada y no afecta el reparto. Abajo está su pantalla tal como ella la ve.</div>
+ <div style="padding:10px 14px">
+  <b>⚠️ Para validar su gestión</b>${verAvisos(D)}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px">
+   ${k("Se conectó",verH(dia.entro||D.conecto_en),"")}
+   ${k("Números recibidos",R.recibidos||0,"")}
+   ${k("Frescos llamados ≤10 min",`${R.frescos_10||0}/${R.frescos||0}`,R.frescos?Math.round(R.frescos_10*100/R.frescos)+"%":"")}
+   ${k("Tarda en llamar",R.min_llamar!=null?R.min_llamar+" min":"—","mediana")}
+   ${k("Gestiones",R.gestiones||0,R.gestiones?`${Math.round((R.contactos||0)*100/R.gestiones)}% contacto`:"")}
+   ${k("Sin gestión",R.sin_gestion||0,"se le pasaron")}
+   ${k("Ventas",D.ventas_hoja||0,`CRM ${R.ventas||0} · fichas ${D.fichas||0}`)}
+   ${k("Última acción",verH(R.ult_accion),"")}
+  </div></div>
+ <div style="padding:0 14px 14px"><div style="font-weight:800;margin:6px 0">📱 Su pantalla de "Mis leads"</div>
+  <div id=verbox style="pointer-events:none;user-select:text"></div></div></div>`}
+function verPint(){let o=document.getElementById("verov");
+ if(!VER.id)return;
+ if(!o){o=document.createElement("div");o.id="verov";o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);overflow:auto;padding:16px";o.onclick=ev=>{if(ev.target===o)verCerrar()};document.body.appendChild(o);document.addEventListener("keydown",verEsc)}
+ const sc=o.scrollTop;o.innerHTML=verHTML();verReplica();o.scrollTop=sc}
+function verReplica(){const box=document.getElementById("verbox");if(!box||!VER.d||document.getElementById("lbox"))return;
+ const ks=Object.keys(LA),bak={};ks.forEach(x=>bak[x]=LA[x]);
+ Object.assign(LA,{d:VER.d,sel:{},ag:{},ll:{},no:{},abre:{},off:0,venta:null,err:"",reg:0,ver:1,qh:"",hi:null,edit:null,mas:{}});
+ box.id="lbox";try{laRd()}catch(err){box.innerHTML=`<div class=cd><span class=er>No se pudo mostrar su pantalla: ${e(String(err.message||err))}</span></div>`}
+ finally{box.id="verbox";Object.keys(LA).forEach(x=>{if(!(x in bak))delete LA[x]});Object.assign(LA,bak)}
+ VER.d.leads.forEach(l=>{if(!l.vence)return;const el=box.querySelector("#lv"+l.id);if(!el)return;const s=Math.round((new Date(l.vence)-Date.now())/1000);el.textContent=s>0?`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:"⏱ por pasar"})}
 // búsqueda en todo el historial del asesor (solo sus números)
 async function laHist(){const q=(LA.qh||"").replace(/\s/g,"").toLowerCase();if(q.length<4){LA.hi=null;return}const k=q;try{const{data}=await sb.rpc("app_buscar_mis_leads",{p_codigo:FX.code,p_q:q});if((LA.qh||"").replace(/\s/g,"").toLowerCase()==k){LA.hi={q:k,d:data||[]};if(FX.tab=="Leads"){laRd();const i=document.getElementById('laqh');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}}catch(_){}}
 function laHistHTML(q){if(!q||q.length<4)return q?`<div class=mu style="font-size:12px;margin-top:6px">Escribe al menos 4 dígitos para buscar en todos los días.</div>`:"";const H=LA.hi;
@@ -1449,15 +1504,17 @@ function lsTorre(D){(D.blocs||[]).forEach(b=>{const m=Math.floor((Date.now()-new
  if(D.sync){const m=Math.round((now-new Date(D.sync).getTime())/60000);if(m>=5)al.push(["d","plug-off",`El script de la hoja no se conecta hace ${m} min. Revisa que la hoja esté bien o avísame.`])}
  const sem={};L.forEach(l=>(l.pasos||[]).forEach(p=>{if(!p.d||trLim(p.d).slice(0,10)!=hoy||!p.a)return;const o=sem[p.a]=sem[p.a]||{r:0,sg:0,ts:0,tn:0,sl:0};o.r++;
   if(p.t=="SIN GESTION"||p.f=="sin_gestion")o.sg++;else if(p.t&&p.t!="RETIRADO"&&p.te){o.ts+=(new Date(p.te)-new Date(p.d))/60000;o.tn++;if(["NO CONTESTA","BUZON DE VOZ","TELF. OCUPADO"].includes(p.t)&&!p.ll&&new Date(p.te)>new Date("2026-11-19T04:40:00Z"))o.sl++}}));
+ const AID={};(D.asesores||[]).forEach(x=>AID[x.n]=x.id);const eyeB=n=>AID[n]?`<button class=g title="Ver su CRM (solo mirar)" style="width:auto;margin:0;padding:3px 9px;font-size:12px" onclick="verAbrir('${AID[n]}')">👁️ Ver CRM</button>`:"";
+ const verH0=(D.asesores||[]).filter(x=>x.on||x.ab).length?`<div style="margin-top:12px"><b style="font-size:14px">👁️ Ver el CRM de</b> <span class=mu style="font-size:11px">(solo mirar: no la marca conectada ni cambia nada)</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(D.asesores||[]).filter(x=>x.on||x.ab).map(x=>`<button class=g style="width:auto;margin:0;padding:5px 12px;font-size:13px" onclick="verAbrir('${x.id}')">${x.on?"🟢":"⚪"} ${e(x.n)}${x.ab?` <span class=mu>· ${x.ab}</span>`:""}</button>`).join("")}</div></div>`:"";
  const semH=Object.keys(sem).length?`<div style="margin-top:12px"><b style="font-size:14px">🚦 Semáforo de hoy</b><div class=mu style="font-size:11px;margin:2px 0 6px">Verde: responde en menos de 10 min y menos de 15% sin gestión · Ámbar: hasta 15 min o hasta 35% · Rojo: más de 15 min o más de 35%</div>${Object.keys(sem).map(a=>{const o=sem[a],m=o.tn?o.ts/o.tn:0,pg=o.r?o.sg*100/o.r:0,c=m>15||pg>35?"r":m>10||pg>15||o.sl?"a":"v";return{a,o,m,pg,c}}).sort((x,y)=>"rav".indexOf(x.c)-"rav".indexOf(y.c)||y.m-x.m).map(x=>{const C={v:["#DCF5E5","#1F6B3A","Verde"],a:["#FEF3C7","#8A5A00","Ámbar"],r:["#FDE2E2","#9B2C2C","Rojo"]}[x.c];
-  return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;margin-top:6px;background:var(--bg);border-left:0;font-size:13px"><b style="min-width:110px">${e(x.a)}</b><span>⏱ ${x.o.tn?Math.round(x.m)+" min":"—"} prom.</span><span>Sin gestión ${Math.round(x.pg)}% <span class=mu>(${x.o.sg}/${x.o.r})</span></span><span>Sin llamar ${x.o.sl}</span><span style="background:${C[0]};color:${C[1]};font-weight:700;border-radius:8px;padding:2px 10px">${C[2]}</span></div>`}).join("")}</div>`:"";
+  return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;margin-top:6px;background:var(--bg);border-left:0;font-size:13px"><b style="min-width:110px">${e(x.a)}</b><span>⏱ ${x.o.tn?Math.round(x.m)+" min":"—"} prom.</span><span>Sin gestión ${Math.round(x.pg)}% <span class=mu>(${x.o.sg}/${x.o.r})</span></span><span>Sin llamar ${x.o.sl}</span><span style="display:flex;gap:6px;align-items:center"><span style="background:${C[0]};color:${C[1]};font-weight:700;border-radius:8px;padding:2px 10px">${C[2]}</span>${eyeB(x.a)}</span></div>`}).join("")}</div>`:"";
  const kp=(t,v,c)=>`<div style="background:var(--bg);border-radius:10px;padding:10px 12px"><div class=mu style="font-size:12px">${t}</div><div style="font-size:24px;font-weight:800;${c?"color:"+c:""}">${v}</div></div>`;
  const col={d:["#FDE2E2","#9B2C2C","🔴"],w:["#FEF3C7","#8A5A00","🟠"]};
  return`<div class=cd><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><b>🛰 Panel en vivo</b><span class=mu style="font-size:12px">se actualiza cada 20 s</span></div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px">${kp("Conectados",on.length,on.length?"":"#EF4444")}${kp("En cola (leads de hoy)",cola.length)}${kp("Nuevos de hoy sin llamar",nuevos.length,nuevos.length<=3?"#EF4444":"")}${kp("Tipificados última hora",tph)}</div>
  ${(D.blocs||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px"><b>📝 Armando ficha ahora:</b>${D.blocs.map(b=>{const m=Math.floor((Date.now()-new Date(b.desde).getTime())/60000);return`<span style="background:${m>=60?"#FDE2E2;color:#9B2C2C":"#EDE9FE;color:#5B21B6"};border-radius:8px;padding:3px 9px;font-weight:700">${e(b.a)} · ${e(b.n)} · ${m} min</span>`}).join("")}</div>`:""}
  ${(D.cierres||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:13px"><b>🏁 Cerraron su día:</b>${D.cierres.map(c=>`<span title="${e(c.falta||"")}" style="background:${c.ok?"#DCF5E5;color:#1F6B3A":"#FEF3C7;color:#8A5A00"};border-radius:8px;padding:3px 9px;font-weight:700">${e(c.a)} · ${new Date(c.en).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})} ${c.ok?"✔":"⚠ "+e(c.falta||"")}</span>`).join("")}</div>`:""}
- ${al.length?al.map(([k,ic,t,a])=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border-radius:10px;background:${col[k][0]};color:${col[k][1]};font-weight:600;font-size:13px"><span>${col[k][2]} ${t}</span>${a?`<button style="width:auto;margin:0;padding:3px 10px;font-size:12px;background:#fff!important;color:#B45309!important;border:1px solid #F59E0B!important" onclick="lsPausar('${a.id}','${e(a.n).replace(/'/g,"")}')">⏸ Pausar</button>`:""}</div>`).join(""):`<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#DCF5E5;color:#1F6B3A;font-weight:600;font-size:13px">✅ Todo en orden</div>`}${semH}</div>`}
+ ${al.length?al.map(([k,ic,t,a])=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border-radius:10px;background:${col[k][0]};color:${col[k][1]};font-weight:600;font-size:13px"><span>${col[k][2]} ${t}</span>${a?`<button style="width:auto;margin:0;padding:3px 10px;font-size:12px;background:#fff!important;color:#B45309!important;border:1px solid #F59E0B!important" onclick="lsPausar('${a.id}','${e(a.n).replace(/'/g,"")}')">⏸ Pausar</button>`:""}</div>`).join(""):`<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#DCF5E5;color:#1F6B3A;font-weight:600;font-size:13px">✅ Todo en orden</div>`}${verH0}${semH}</div>`}
 /* librerías de Excel/zip: se cargan solo cuando se usan (antes pesaban ~1 MB en cada apertura) */
 function libs(){if(window.__libs)return window.__libs;const u=["https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"];window.__libs=Promise.all(u.map(x=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=x;s.onload=ok;s.onerror=()=>{window.__libs=null;no(new Error("no se pudo cargar "+x))};document.head.appendChild(s)}))).catch(e=>{window.__libs=null;throw e});return window.__libs}
 /* ---------- actualización automática ---------- */
