@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V173",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V174",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -703,7 +703,15 @@ function fichaValidar(o){const E={},V={},req=(k,f)=>{const v=f?f(o[k]):NT(o[k]);
  if(!o.rfecha)E.rango="Elige la fecha de instalación";else if(o.rfecha<hoyISO())E.rango="La fecha ya pasó";else if(!TRAMOS[o.rtramo])E.rango="Elige el tramo";else V.rango=isoDMY(o.rfecha)+" "+TRAMOS[o.rtramo];
  return{E,V}}
 function fichaTexto(V){let t="",g=0;FC.forEach(f=>{if(f[0]=="torre")return;if((f[0]=="rldni"||f[0]=="rlnom")&&!V.rlnom)return;if(g&&f[2]!=g)t+="\n";g=f[2];t+=f[1]+": "+(V[f[0]]??"")+"\n"});return t.trim()}
-function fichaGuardar(){if(typeof FX!="undefined"&&FX.bloc){try{blEscribir()}catch(_){}blPronto(false);return}try{localStorage.setItem("crm_ficha",JSON.stringify(FI))}catch(_){}}
+function fichaGuardar(){if(typeof FX!="undefined"&&FX.bloc){try{blEscribir()}catch(_){}blPronto(false);return}if(STB.on){try{blEscribir();localStorage.setItem("crm_bloc_staff",BL.txt)}catch(_){}}try{localStorage.setItem("crm_ficha",JSON.stringify(FI))}catch(_){}}
+// V174: 📝 BLOC DE NOTAS también al llenar una ficha desde el CRM (jefe, supervisor, back): lo que escribes después de cada ":" llena la ficha al instante y lo que llenas en la ficha se escribe en el bloc. Se guarda en este equipo.
+const STB={on:false};
+function stbIni(){STB.on=true;if(!(BL.bk instanceof Set))BL.bk=new Set();let t=null;try{t=localStorage.getItem("crm_bloc_staff")}catch(_){}BL.txt=t||blPlantilla({});try{blEscribir()}catch(_){}}
+function stbInput(v){BL.txt=v;try{localStorage.setItem("crm_bloc_staff",v)}catch(_){}clearTimeout(BL.tp);BL.tp=setTimeout(()=>{blLeer();try{localStorage.setItem("crm_ficha",JSON.stringify(FI))}catch(_){}fichaRe()},350)}
+function stbLimpiar(){if(!confirm("¿Limpiar el bloc y la ficha para empezar otra?"))return;BL.bk=new Set();BL.txt=blPlantilla({});try{localStorage.setItem("crm_bloc_staff",BL.txt)}catch(_){}fichaReset();const ta=document.getElementById("bltx");if(ta)ta.value=BL.txt}
+function stbHTML(){return`<div class="cd blb"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><b>📝 Bloc de notas</b><button class=g style="width:auto;margin:0;padding:3px 10px;font-size:12px" onclick="stbLimpiar()">🧹 Limpiar</button></div>
+ <div class=mu style="font-size:12px;margin:2px 0 8px">Escribe como en tu bloc: lo que va después de cada \":\" llena la ficha al instante. Debajo de \"— notas —\" van tus apuntes. Se guarda solo en este equipo.</div>
+ <textarea id=bltx spellcheck=false style="min-height:520px" onblur="if(BL.pendEsc)setTimeout(blEscribir,50)" oninput="stbInput(this.value)">${e(BL.txt||"")}</textarea></div>`}
 function fichaInit(asesor){try{ubgCargar()}catch(_){}try{FI=JSON.parse(localStorage.getItem("crm_ficha")||"null")||fichaVacia()}catch(_){FI=fichaVacia()}FI._p=FI._p||{};if(asesor)FI.asesor=asesor;edifCargar();zonasCargar()}
 // ---------- Pantalla ----------
 function ubgSet(v){ubgCargar();v=String(v||"").replace(/\D/g,"").slice(0,6);const antes=FI.ubg;FI.ubg=v;FI._lnprev=0;const nm=v.length==6&&window.UBG?UBG[v]:"";if(nm)FI.lnac=nm;else if(antes&&window.UBG&&UBG[antes]&&FI.lnac==UBG[antes])FI.lnac="";if(FI._p)delete FI._p.lnac;fichaGuardar();if(v.length==6||(antes||"").length==6)fichaRe();else fichaEstado()}
@@ -840,8 +848,8 @@ function mdHTML0(){const A=FX.as,V=A.ventas||[],c=k=>V.filter(v=>v.e==k).length,
  return h}
 /* pestaña Ficha para el equipo */
 async function vFicha(){let A=[];try{A=(await allT("asesores","nombre,activo","nombre")).filter(a=>a.activo).map(a=>a.nombre)}catch(_){}
- fichaInit(null);setTimeout(fxLista,0);const vb=["admin","jefe","supervisor"].includes(rol);if(vb)setTimeout(fbCargar,0);return`${vb?`<div id=fxb><div class=cd>Cargando fichas de los asesores…</div></div>`:""}<div id=fxl></div>
- <details class=cd id=fxdet ${vb?"":"open"} style="padding:12px 16px"><summary style="cursor:pointer;font-weight:800;font-size:15px">✍️ Llenar una ficha <span class=mu style="font-weight:400;font-size:12.5px">· tócalo para abrir el formulario</span></summary><div id=fbox data-staff='${e(JSON.stringify(A))}' style="margin-top:10px">${fichaHTML(A)}</div></details>`}
+ fichaInit(null);stbIni();setTimeout(fxLista,0);const vb=["admin","jefe","supervisor"].includes(rol);if(vb)setTimeout(fbCargar,0);return`${vb?`<div id=fxb><div class=cd>Cargando fichas de los asesores…</div></div>`:""}<div id=fxl></div>
+ <details class=cd id=fxdet ${vb?"":"open"} style="padding:12px 16px"><summary style="cursor:pointer;font-weight:800;font-size:15px">✍️ Llenar una ficha <span class=mu style="font-weight:400;font-size:12.5px">· tócalo para abrir el formulario</span></summary><div class=blg style="margin-top:10px"><div id=fbox data-staff='${e(JSON.stringify(A))}'>${fichaHTML(A)}</div>${stbHTML()}</div></details>`}
 const FB={q:"",d:null};
 async function fbCargar(){dniConsumo();const{data,error}=await sb.rpc("crm_blocs",{p_q:FB.q||null});FB.d=error?{err:error.message}:(data||[]);fbRd()}
 function fbRd(){const el=document.getElementById("fxb");if(!el)return;const D=FB.d;
@@ -1027,14 +1035,14 @@ function blHTML(){if(!BL.d)return`<div class=cd>Abriendo el bloc…</div>`;
 function blLeer(){const prev=FI,arriba=BL.txt.split(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im)[0];const o=fichaLeer(arriba),m={...prev};m._p={...(prev._p||{})};
  Object.keys(o).forEach(k=>{if(k=="_p"||BL_FUERA.includes(k))return;const v=o[k];if(v!==""&&v!=null){m[k]=v;BL.bk.add(k);delete m._p[k]}else if(BL.bk.has(k)){m[k]="";BL.bk.delete(k)}});
  Object.keys(o._p||{}).forEach(k=>{if(!BL_FUERA.includes(k)){m._p[k]=o._p[k];m[k]=""}});
- m.asesor=prev.asesor||FX.as.nombre;m.canal=prev.canal||"";if(m.distrito&&distOk(m.distrito))m.distrito=distN(m.distrito);
+ m.asesor=prev.asesor||(FX.as&&FX.as.nombre)||"";m.canal=prev.canal||"";if(m.distrito&&distOk(m.distrito))m.distrito=distN(m.distrito);
  if(/^\s*\d{6}\s*$/.test(m.lnac||"")){m.ubg=m.lnac.trim();m.lnac=window.UBG&&UBG[m.ubg]?UBG[m.ubg]:m.lnac}
  FI=m;try{cobertura(true);zonaAuto()}catch(_){}
  // V163: los automáticos también funcionan escribiendo en el bloc
  try{if(m.ndoc!=prev.ndoc)dniAuto(m.ndoc||"");if(m.coord!=prev.coord){edifAuto();fraudeRevisar()}if(m.ubg&&m.ubg!=prev.ubg)ubgCargar()}catch(_){}}
 // V163: lo que se llena en la ficha (a mano o solo: nombre por DNI, ubigeo, edificio…) se escribe también en el bloc
 function blValTxt(k){if(k=="rango")return FI.rfecha?isoDMY(FI.rfecha)+(TRAMOS[FI.rtramo]?" "+TRAMOS[FI.rtramo]:""):String(FI.rango||"");const v=FI[k];if(k=="fnac"&&/^\d{4}-\d{2}-\d{2}$/.test(v||""))return isoDMY(v);return v==null?"":String(v)}
-function blEscribir(){if(!FX.bloc||BL.leyendo||typeof BL.txt!="string")return;const ta=document.getElementById("bltx");if(ta&&document.activeElement===ta){BL.pendEsc=1;return}BL.pendEsc=0;
+function blEscribir(){if(!(FX.bloc||STB.on)||BL.leyendo||typeof BL.txt!="string")return;const ta=document.getElementById("bltx");if(ta&&document.activeElement===ta){BL.pendEsc=1;return}BL.pendEsc=0;
  const sep=BL.txt.match(/^\s*[—-]+\s*notas\s*[—-]*\s*$/im),i0=sep?sep.index:BL.txt.length,vistos=new Set();
  // V166: las líneas del REPRESENTANTE LEGAL solo van si el cliente es RUC 20 (aparecen debajo de N° DE DOC); si no, se quitan (vacías)
  const LS=BL.txt.slice(0,i0).split("\n"),lk=l=>{const i=l.indexOf(":");return i<0?"":fkAprox(N(l.slice(0,i)).replace(/[^A-Z0-9]/g,""))},ix=k=>LS.findIndex(l=>lk(l)==k);
