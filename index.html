@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V174",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V175",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -778,6 +778,10 @@ function fichaHTML(asesores){const{E,V}=fichaValidar(FI),nE=Object.keys(E).lengt
  return`<div class=cd><b>Llenar ficha</b><p class="mu" style="margin:4px 0 8px">Pega la ficha del cliente o llénala aquí. Todo se pasa a MAYÚSCULAS y se revisa solo.</p>
  <div class="fxr3"><button onclick="fichaPegar()">📋 Pegar</button><button class="g" onclick="fichaReset()">↺ Restablecer</button><button id="fcp" onclick="fichaCopiar()" ${nE?"disabled":""} style="${nE?"opacity:.45;cursor:not-allowed":"background:#0B8F5F!important;color:#fff!important;border-color:#0B8F5F!important"}">⧉ Copiar</button></div>
  <button id="fcpa" onclick="fichaCopiarAtq()" ${nE?"disabled":""} style="width:100%;margin-top:6px;display:${FI.campana=="ATAQUE"?"block":"none"};${nE?"opacity:.45;cursor:not-allowed":"background:#B91C1C!important;color:#fff!important;border-color:#B91C1C!important"}">📋 Copiar para grupo ATAQUE</button>
+ ${typeof FX!="undefined"&&!FX.code?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-top:6px">
+  <button onclick="fichaMarcar('${FI.campana=="ATAQUE"?"VENTA ATAQUE":"VENTA WIN"}')" ${nE?"disabled":""} style="margin:0;${nE?"opacity:.45;cursor:not-allowed":"background:#15803D!important;color:#fff!important;border-color:#15803D!important"}">✅ Copiar y marcar ${FI.campana=="ATAQUE"?"VENTA ATAQUE":"VENTA WIN"}</button>
+  <div style="display:flex;gap:6px"><input type=datetime-local id=fpva value="${window.FPVA||""}" oninput="window.FPVA=this.value" title="Fecha y hora en que se retoma la PRE VENTA" style="flex:1;min-width:0;margin:0"><button onclick="fichaMarcar('PRE VENTA')" ${nE?"disabled":""} style="margin:0;width:auto;white-space:nowrap;${nE?"opacity:.45;cursor:not-allowed":"background:#B45309!important;color:#fff!important;border-color:#B45309!important"}">🟡 Copiar y marcar PRE VENTA</button></div></div>
+  <div class=mu style="font-size:11.5px;margin-top:3px">Busca el número de LEADS / teléfonos en el REGISTRO DE LEADS y lo tipifica a nombre de la asesora elegida en ASESOR. PRE VENTA: pon la fecha y hora en que se retoma.</div>`:""}
  <textarea id="fpg" placeholder="…o mantén presionado aquí y pega la ficha completa" onpaste="setTimeout(()=>fichaTA(this),0)" onchange="fichaTA(this)"></textarea>
  ${esRuc20()?`<p class=fxerr style="color:#F59E0B!important;font-weight:700">⚠ Cliente RUC 20: los planes NO tienen promoción (solo precio real) y tiene COSTO DE INSTALACIÓN. Avísale al cliente.</p>`:""}<p id="fst" class="${nE?"fxerr":"fxokm"}">${nE?`✖ Faltan o están mal ${nE} dato(s). Corrige lo que está en rojo para poder copiar.`:"✔ Ficha correcta. Ya puedes copiarla y enviarla."}</p>
  <div class=fxg>${FC.map(f=>{const k=f[0],sep=g&&f[2]!=g;g=f[2];const er=E[k];if(k=="torre"&&FI.vivienda!="CONDOMINIO")return"";if((k=="rldni"||k=="rlnom")&&!rucEmp())return"";return`${sep?"<div class=fxsep></div>":""}<label class="fxfl${FXW.includes(k)?" fxw":["coord","correo","ppromo","torre","lnac","fnac","rldni"].includes(k)?" fxw2":""}"><span>${e(f[1])}${k=="asesor"&&!asesores?" 🔒":k=="ppromo"&&FI.vivienda=="CONDOMINIO"&&FI.plan&&!esRuc20()&&!esAtq()?" · ELIGE":k=="pregular"||k=="ppromo"?" · AUTO":""}</span>${ctl(k)}${er?`<small class="fxerr">${e(er)}</small>`:""}</label>${k=="condominio"?edBox:""}${k=="zona"?zonaBox:""}${k=="ppromo"?atqBox:""}`}).join("")}</div></div>`}
@@ -793,6 +797,20 @@ async function fichaCopiar(){const{E,V}=fichaValidar(FI);if(Object.keys(E).lengt
  let g="";try{const p={p_datos:V,p_texto:t,p_cobertura:V.vivienda!="CONDOMINIO"||!!FI._ed};if(FX.code)p.p_codigo=FX.code;const{error}=await sb.rpc("crm_guardar_ficha",p);if(error)throw error;g=" Guardada en el CRM."}catch(x){g=" (No se pudo guardar en el CRM: "+(x.message||x)+")"}
  const s=document.getElementById("fst");if(s)s.textContent="✔ Ficha copiada. Pégala en WhatsApp."+g+extra;if(!FX.code)setTimeout(fxLista,500);
  if(FX.bloc&&FX.code){try{const r=await sb.rpc("app_bloc_ficha",{p_codigo:FX.code,p_lead:FX.bloc});if(r.data)BL.d=r.data}catch(_){}}}
+// V175: jefe / supervisor / back: copiar la ficha Y tipificar el número (VENTA WIN, VENTA ATAQUE o PRE VENTA) a nombre de la asesora de la ficha
+async function fichaMarcar(tip,forzar){const{E,V}=fichaValidar(FI);if(Object.keys(E).length)return;const st=document.getElementById("fst"),msg=t=>{if(st)st.textContent=t};
+ let ag=null;if(tip=="PRE VENTA"){const v=(document.getElementById("fpva")||{}).value;if(!v){msg("🟡 Para PRE VENTA pon primero la fecha y hora en que se retoma.");const x=document.getElementById("fpva");if(x)x.focus();return}ag=new Date(v).toISOString()}
+ const nums=[V.leads,FI.leads,V.tel1,V.tel2,V.telref].map(x=>String(x||"").trim()).filter(Boolean);
+ if(!V.asesor&&!FI.asesor){msg("Elige en la ficha la ASESORA a la que va la venta.");return}
+ msg("Buscando el número en el REGISTRO DE LEADS…");
+ const{data,error}=await sb.rpc("crm_ficha_tipificar",{p_numeros:nums,p_asesor:V.asesor||FI.asesor,p_tip:tip,p_agenda:ag,p_forzar:!!forzar});
+ if(error){msg("⛔ "+error.message);return}
+ if(!data.ok){
+  if(data.motivo=="otra"){if(confirm(`El número ${data.numero} lo tiene ${data.otra} ahora${data.tip?" ("+data.tip+")":""}.\n\n¿Pasarlo a ${V.asesor||FI.asesor} y marcarlo como ${tip}?`))return fichaMarcar(tip,true);msg("No se cambió nada.");return}
+  if(data.motivo=="ya_venta"){if(confirm(`El número ${data.numero} ya está como ${data.tip}.\n\n¿Cambiarlo a ${tip} a nombre de ${V.asesor||FI.asesor}?`))return fichaMarcar(tip,true);msg("No se cambió nada.");return}
+  if(data.motivo=="sin_numero"){msg("⛔ La ficha no tiene un número válido en LEADS ni en los teléfonos.");return}
+  msg(`⛔ Ninguno de estos números está en el REGISTRO DE LEADS: ${(data.numeros||[]).join(", ")}. Agrégalo a la hoja o tipifícalo ahí. La ficha no se copió.`);return}
+ await fichaCopiar();const r=data.ya?`ya estaba como ${tip}`:`quedó como ${data.tip} a nombre de ${data.asesora}`;if(st)st.textContent=`✔ ${data.numero} ${r} (lead del ${data.fecha||""}). `+st.textContent}
 // plantilla del grupo externo de ATAQUE: mismos datos de la ficha, otro formato (no se guarda aparte: el Drive usa la ficha normal)
 function fichaTextoAtq(V){const doc=(!V.tdoc||V.tdoc=="DNI"?"":V.tdoc+" ")+(V.ndoc||""),pi=String(V.piso||"").trim(),
   dir=[V.direccion,V.vivienda=="CONDOMINIO"&&V.condominio?"COND. "+V.condominio:"",pi&&!/^(-|NO|NINGUNO)$/i.test(pi)?pi:""].filter(Boolean).join(", ")+(V.distrito?" - "+V.distrito:"");
