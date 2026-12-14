@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V175",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V176",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1580,10 +1580,17 @@ function trCalc(){const F=TR.f,corte=trCorte(),deB=l=>(l.base||"JM")==TR.b,L=(TR
  // VENTAS: cuentan el día de la FECHA (col. A) y en el bloque de la CAMPAÑA (MULTICANAL / ATAQUE) de la hoja de ventas.
  // Marcada VENTA en el CRM pero aún sin anotar en la hoja de ventas: no suma, sale como aviso.
  const eqV=l=>l.ve?(l.ve==TR.b):((l.base||"JM")==TR.b),
-  vT=l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||"")&&p.te);return P.length?trLim(P[P.length-1].te).slice(0,10):(/^VENTA (WIN|ATAQUE)$/.test(l.tip||"")&&l.vf?l.vf:null)},   // V142: VENTA escrita a mano en la hoja (sin paso en el CRM): vale la fecha de la hoja de ventas
+  vT=l=>{if(l.vh)return l.vh;const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||"")&&p.te);return P.length?trLim(P[P.length-1].te).slice(0,10):(/^VENTA (WIN|ATAQUE)$/.test(l.tip||"")&&l.vf?l.vf:null)},   // V142: VENTA escrita a mano en la hoja (sin paso en el CRM): vale la fecha de la hoja de ventas
   // V133: una venta de la hoja cuenta UNA sola vez aunque esté unida a 2 leads (mismo número/DNI): se queda en el lead con la VENTA más reciente
   vTe=l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||"")&&p.te);return P.length?P[P.length-1].te:(l.vf||"")},
-  VD=(()=>{const m={};(TR.d.leads||[]).forEach(l=>{if(!l.vd||l.vf!=F||!vT(l))return;const t=vTe(l),c=m[l.vd];if(!c||t>c.t||(t==c.t&&l.id>c.id))m[l.vd]={id:l.id,t}});return m})(),
+  // V176: la HOJA DE VENTAS manda. Venta registrada hoy cuyo lead no está tipificado VENTA en el CRM: igual cuenta (en ese lead).
+  // Venta sin ningún lead en el CRM (referido / número distinto): cuenta en BASE ROTADA y sale en la nota.
+  SL=(()=>{const byId={},out=[];(TR.d.leads||[]).forEach(l=>byId[l.id]=l);
+   (TR.d.vh||[]).filter(r=>r.f==F&&r.ve==TR.b).forEach(r=>{const Ls=(r.l||[]).map(i=>byId[i]).filter(Boolean);
+    if(Ls.some(l=>l.vf==F&&vT(l)))return;
+    if(!Ls.length){out.push({cl:r.cl,a:r.a,g:/ATAQUE/i.test(r.c||"")?"A":"M",sin:!(r.l||[]).length});return}
+    const l=Ls.find(z=>z.fecha==F&&z.origen=="CAMPAÑA")||Ls[0];l.vh=F;l.vf=F;l.vc=r.c;l.ve=r.ve;l.vd="hoja"+r.fila;l.vhn=1});return out})(),
+ VD=(()=>{const m={};(TR.d.leads||[]).forEach(l=>{if(!l.vd||l.vf!=F||!vT(l))return;const t=vTe(l),c=m[l.vd];if(!c||t>c.t||(t==c.t&&l.id>c.id))m[l.vd]={id:l.id,t}});return m})(),
   cuentaHoy=l=>!!vT(l)&&l.vf==F&&eqV(l)&&(!l.vd||!VD[l.vd]||VD[l.vd].id==l.id),pendHoy=l=>!!vT(l)&&!l.vf&&vT(l)==F&&deB(l),
   gV=l=>l.vc?(/ATAQUE/i.test(l.vc)?"A":"M"):(l.tipo=="ATAQUE"?"A":"M");
  L.forEach(l=>{let f=l.tip;(l.pasos||[]).forEach(p=>{if(p.t&&RK(p.t)>RK(f))f=p.t});l.tip=f;
@@ -1594,7 +1601,7 @@ function trCalc(){const F=TR.f,corte=trCorte(),deB=l=>(l.base||"JM")==TR.b,L=(TR
  const R={};["M","A"].forEach(g=>{const G=hoy.filter(l=>grp(l)==g);R[g]={t1:cuenta(G.filter(l=>tramo(l)==1)),t2:cuenta(G.filter(l=>tramo(l)==2)),dia:cuenta(G)};
   R[g].s1=hoy.filter(l=>cuentaHoy(l)&&gV(l)==g&&tramo(l)==1).length;R[g].s2=hoy.filter(l=>cuentaHoy(l)&&gV(l)==g&&tramo(l)==2).length;
   R[g].rot=TODO.filter(l=>(l.origen!="CAMPAÑA"||l.fecha!=F)&&cuentaHoy(l)&&gV(l)==g).length;
-  R[g].pend=TODO.filter(l=>pendHoy(l)&&gV(l)==g).length;R[g].pendL=TODO.filter(l=>pendHoy(l)&&gV(l)==g).map(l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||""));return{n:l.numero,a:(P[P.length-1]||{}).a||"",arch:!!l.arch}})});
+  R[g].rot+=SL.filter(q=>q.g==g).length;R[g].sl=SL.filter(q=>q.g==g&&q.sin);R[g].pend=TODO.filter(l=>pendHoy(l)&&gV(l)==g).length;R[g].pendL=TODO.filter(l=>pendHoy(l)&&gV(l)==g).map(l=>{const P=(l.pasos||[]).filter(p=>/^VENTA (WIN|ATAQUE)$/.test(p.t||""));return{n:l.numero,a:(P[P.length-1]||{}).a||"",arch:!!l.arch}})});
  return{R,corte}}
 function trTabla(lbl,x,ceros){const pc=v=>x.n?(v*100/x.n).toFixed(2)+"%":"0.00%",v=n=>n?n:(ceros?0:"");
  return`<div style="display:flex;align-items:center;margin:14px 0"><div style="width:62px;flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center"><div style="transform:rotate(-40deg);white-space:nowrap;font-size:11px;font-weight:700;color:#222">${lbl}</div></div>
@@ -1691,7 +1698,7 @@ function trRd(){const b=document.getElementById("lsb");if(!b||LV.v!="tramos")ret
  if(TR.load||!TR.d){b.innerHTML=h+`<div class=cd>Cargando…</div>`;return}
  const{R}=trCalc(),cierre=TR.t=="cierre";
  const bloque=(g,l1,l2,l3)=>{const x=R[g];let t=trTabla(l1,x.t1);if(cierre)t+=trTabla(l2,x.t2)+trTabla(l3,x.dia,1);
-  const notas=[];const s=cierre?x.dia.sin:x.t1.sin;if(s)notas.push(`+ ${s} sin tipificar - aún en contacto`);if(x.rot)notas.push(`+ ${x.rot} venta${x.rot>1?"s":""} - rotada / desfazada`);if(x.pend)notas.push(`⚠️ ${x.pend} venta${x.pend>1?"s":""} marcada${x.pend>1?"s":""} en el CRM y aún sin anotar en la hoja de ventas (suma${x.pend>1?"n":""} cuando la${x.pend>1?"s":""} anoten)${(x.pendL||[]).length?": "+x.pendL.map(q=>`<b>${e(q.n||"")}</b> (${e(q.a)}${q.arch?", ya no está en la hoja de leads":""})`).join(" · "):""}`);
+  const notas=[];const s=cierre?x.dia.sin:x.t1.sin;if(s)notas.push(`+ ${s} sin tipificar - aún en contacto`);if(x.rot)notas.push(`+ ${x.rot} venta${x.rot>1?"s":""} - rotada / desfazada`);if((x.sl||[]).length)notas.push(`+ ${x.sl.length} venta${x.sl.length>1?"s":""} de la hoja de ventas sin lead en el CRM (referido o número distinto, suma${x.sl.length>1?"n":""} en base rotada): ${x.sl.map(q=>`<b>${e(q.cl||"")}</b> (${e(q.a||"")})`).join(" · ")}`);if(x.pend)notas.push(`⚠️ ${x.pend} venta${x.pend>1?"s":""} marcada${x.pend>1?"s":""} en el CRM y aún sin anotar en la hoja de ventas (suma${x.pend>1?"n":""} cuando la${x.pend>1?"s":""} anoten)${(x.pendL||[]).length?": "+x.pendL.map(q=>`<b>${e(q.n||"")}</b> (${e(q.a)}${q.arch?", ya no está en la hoja de leads":""})`).join(" · "):""}`);
   if(cierre)t+=`<div style="display:flex;gap:30px;align-items:center;font:11px Calibri,Arial,sans-serif;color:#111;margin:4px 0 0 62px"><span>BASE ROTADA / DESFAZADOS</span><span style="border:1px solid #333;padding:2px 30px">${x.rot}</span><span>TOTAL VENTAS</span><b>${x.s1+x.s2+x.rot}</b></div>`;
   if(x.t1.c.VENTAS!==x.s1||x.t2.c.VENTAS!==x.s2)t+=`<div style="font:12px Calibri,Arial,sans-serif;color:#B91C1C;font-weight:700;text-align:center;margin-top:8px">⚠️ La tabla y el resumen no cuadran (tabla ${x.t1.c.VENTAS+x.t2.c.VENTAS}, resumen ${x.s1+x.s2}). No mandes el reporte y avísame.</div>`;
   if(notas.length)t+=`<div style="font:12px Calibri,Arial,sans-serif;color:#444;text-align:center;margin-top:10px">${notas.join("<br>")}</div>`;return t};
