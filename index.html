@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V176",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V177",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1566,13 +1566,16 @@ const trCorte=()=>TR.t=="medio12"?"12:00":"13:00";
 const TRC=[["NO CONTESTAN",["NO CONTESTA","TELF. OCUPADO","WSP SIN RESPUESTA","SIN GESTION"]],["VOLVER A LLAMAR",["VOLVER A LLAMAR"]],["SPAM",["SPAM"]],["SRV ACTIVO",["SERVICIO ACTIVO"]],["BUZON",["BUZON DE VOZ"]],["CORTAN LLAMADA",["CORTA LLAMADA"]],["NO DESEA",["NO DESEA"]],["NO CALIFICA",["NO CALIFICA"]],["EJECUCION",["EN EJECUCIÓN"]],["EDIF. NO HABILITADO",["EDIF. NO HAB."]],["SIN COBERTURA",["SIN COBERTURA"]],["SIN CTO",["CTO"]],["CONT. TERCERO",["CONT. TERCERO"]],["AGENDO & WSP",["AGENDO & WSP","ESPERANDO WSP"]],["PRE VENTA",["PRE VENTA"]],["VENT CAIDA",["VENTA CAIDA"]],["VENTAS",["VENTA WIN","VENTA ATAQUE"]]];
 function trTab(){setTimeout(trCargar,0);return""}
 async function trCargar(force,quieto){const b=document.getElementById("lsb");if(!b)return;if(TR.d&&TR.df==TR.f&&!force){trAuto();return trRd()}if(!quieto){TR.load=1;trRd()}
- const[r,c]=await Promise.all([sb.rpc("crm_tramos_leads",{p_desde:addD(TR.f,-120),p_hasta:TR.f}),RP.cfg?null:sb.rpc("crm_horario_get")]);
- TR.load=0;if(r.error){b.innerHTML=lsTabs()+`<div class=cd>No se pudo leer: ${e(r.error.message)}</div>`;return}if(c&&c.data)RP.cfg=c.data;TR.d=r.data;TR.df=TR.f;TR.at=new Date();trAuto();
+ TR.busy=Date.now();let r,c;try{[r,c]=await Promise.all([sb.rpc("crm_tramos_leads",{p_desde:addD(TR.f,-120),p_hasta:TR.f}),RP.cfg?null:sb.rpc("crm_horario_get")])}finally{TR.busy=0}
+ TR.load=0;if(r.error&&quieto&&TR.d){TR.at=new Date(Date.now()-40000);return}if(r.error){b.innerHTML=lsTabs()+`<div class=cd>No se pudo leer: ${e(r.error.message)}</div>`;return}if(c&&c.data)RP.cfg=c.data;TR.d=r.data;TR.df=TR.f;TR.at=new Date();trAuto();
  const ae=document.activeElement;if(quieto&&ae&&ae.tagName=="INPUT"&&/^(text|search|number)$/.test(ae.type))return;trRd()}
 // se actualiza solo cada 60 s mientras estás en Reporte por tramos
 // V130: ya no se apaga si cambias de pestaña o minimizas; al volver se actualiza al toque
 function trVivo(){return tab=="Leads"&&LV.v=="tramos"&&document.getElementById("lsb")}
-function trAuto(){if(TR.iv)return;TR.iv=setInterval(()=>{if(!trVivo()){clearInterval(TR.iv);TR.iv=null;return}if(!document.hidden)trCargar(1,1)},60000)}
+// V177: reloj fijo desde que abre la página (antes el intervalo podía apagarse y no volver). Cada 20 s: si estás en Reporte por tramos
+// y los datos tienen más de 1 min (3 min si la pestaña está oculta), se recarga. Una sola petición a la vez (máx. 40 s esperando).
+function trAuto(){}
+setInterval(()=>{try{if(!trVivo()||!TR.d)return;if(TR.busy&&Date.now()-TR.busy<40000)return;const lim=document.hidden?180000:60000;if(TR.at&&Date.now()-TR.at<lim)return;trCargar(1,1)}catch(_){}},20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&trVivo()&&TR.at&&Date.now()-TR.at>30000)trCargar(1,1)});
 const trLim=s=>{const d=new Date(s);return new Date(d.getTime()-5*3600000).toISOString()};   // fecha-hora Lima
 function trCalc(){const F=TR.f,corte=trCorte(),deB=l=>(l.base||"JM")==TR.b,L=(TR.d.leads||[]).filter(l=>l.origen=="CAMPAÑA"&&deB(l));
