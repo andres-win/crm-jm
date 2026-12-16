@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V178",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V179",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -1119,7 +1119,49 @@ async function blBuscar(){const{data}=await sb.rpc("app_blocs",{p_codigo:FX.code
 async function laTel(id){const v=(document.getElementById("ltel"+id)||{}).value||"";const{error}=await sb.rpc("lead_telefono",{p_codigo:FX.code,p_lead:id,p_tel:v});if(error)return alert(error.message);LA.ids=null;laLatido()}
 function laRecordar(l){LA.rec=LA.rec||{};const k=l.id+"|"+l.agenda;if(LA.rec[k])return;LA.rec[k]=1;try{const c=LA.ac||(LA.ac=new (window.AudioContext||window.webkitAudioContext)());[0,.3,.6].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=660;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.2);o.start(c.currentTime+t);o.stop(c.currentTime+t+.2)})}catch(_){}
  try{if(window.Notification&&Notification.permission=="granted")new Notification("En 5 minutos toca llamar",{body:(l.tel||l.numero)+" · "+(l.tip||"")})}catch(_){}try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(_){}}
-function laTick(){if(!LA.d)return;LA.d.leads.forEach(l=>{if(l.estado=="retenido"&&l.agenda){const d=new Date(l.agenda).getTime()-(Date.now()-LA.off);if(d<=300000&&d>-60000)laRecordar(l)}});const now=Date.now()-LA.off;let vencio=0;LA.d.leads.forEach(l=>{if(!l.vence)return;const el=document.getElementById("lv"+l.id);const s=Math.round((new Date(l.vence).getTime()-now)/1000);if(s<=0)vencio=1;if(!el)return;
+// ===== V179 🔔 AVISO DE RETOMAR: PRE VENTA / AGENDO & WSP / VOLVER A LLAMAR. A la hora acordada; a los 30 min el número se rota a otra asesora.
+// Si la asesora lleva 2 min sin mover el CRM (o está en otra ventana): aviso a pantalla completa con sonido cada 30 s. Si está trabajando: franja arriba.
+const AGT=["PRE VENTA","AGENDO & WSP","VOLVER A LLAMAR"],AGX={act:Date.now(),son:0,vis:{},not:{},re:null,k:"",busy:0};
+["mousemove","mousedown","keydown","scroll","touchstart","wheel"].forEach(ev=>document.addEventListener(ev,()=>{AGX.act=Date.now()},{passive:true,capture:true}));
+const agH=t=>new Date(t).toLocaleTimeString("es-PE",{timeZone:"America/Lima",hour:"numeric",minute:"2-digit"});
+function agDue(){if(!LA.d||!LA.d.leads)return null;const now=Date.now()-(LA.off||0);
+ return LA.d.leads.filter(l=>l.estado=="retenido"&&l.agenda&&AGT.includes(l.tip)&&new Date(l.agenda).getTime()<=now&&new Date(l.agenda).getTime()+1800000>now).sort((a,b)=>new Date(a.agenda)-new Date(b.agenda))[0]||null}
+function agSonar(){try{const c=LA.ac||(LA.ac=new (window.AudioContext||window.webkitAudioContext)());c.resume&&c.resume();[0,.25,.5,.75].forEach((t,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=i%2?988:784;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.3,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+t+.22);o.start(c.currentTime+t);o.stop(c.currentTime+t+.22)})}catch(_){}try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(_){}}
+function agNotif(l,txt){try{if(window.Notification&&Notification.permission=="granted")new Notification(l.tip=="PRE VENTA"?"🔔 Tienes una PRE VENTA pendiente":"🔔 Te toca retomar un número",{body:txt,requireInteraction:true,tag:"ag"+l.id})}catch(_){}}
+function agTick(){const l=agDue();let ov=document.getElementById("agov"),bn=document.getElementById("agbn");
+ if(!l){if(ov)ov.remove();if(bn)bn.remove();AGX.re=null;return}
+ const now=Date.now()-(LA.off||0),k=l.id+"|"+l.agenda,rot=new Date(l.agenda).getTime()+1800000,s=Math.max(0,Math.round((rot-now)/1000)),mm=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`,num=l.tel||l.numero,hAg=agH(l.agenda),hRot=agH(rot);
+ if(!AGX.not[k]){AGX.not[k]=1;agNotif(l,`${num} · quedaste a las ${hAg}. Si no lo atiendes, a las ${hRot} se rotará a otra asesora.`)}
+ if(s<=600&&!AGX.not[k+"|10"]){AGX.not[k+"|10"]=1;agNotif(l,`${num} · en 10 min pasa a otra asesora si no lo tipificas o reagendas.`)}
+ const idle=Date.now()-AGX.act>=120000||document.hidden,pos=AGX.vis[k]&&Date.now()-AGX.vis[k]<600000,full=AGX.re==l.id||(idle&&!pos);
+ if(full){if(bn)bn.remove();
+  if(!ov||ov.dataset.k!==k+"|"+(AGX.re==l.id?"re":"")){if(ov)ov.remove();ov=document.createElement("div");ov.id="agov";ov.dataset.k=k+"|"+(AGX.re==l.id?"re":"");
+   ov.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+   const pre=l.tip=="PRE VENTA",def=new Date(Date.now()+3600000-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+   ov.innerHTML=`<div style="background:#fff;color:#1f2937;border:3px solid #F59E0B;border-radius:18px;max-width:440px;width:100%;padding:22px;font-family:inherit;text-align:left">
+    <div style="font-size:20px;font-weight:800;margin-bottom:2px">🔔 ${pre?"Tienes una PRE VENTA pendiente":"Te toca retomar un número"}</div>
+    <div style="font-size:14px;color:#4b5563">Quedaste en retomarlo a las <b>${e(hAg)}</b> · ${e(l.tip)}</div>
+    <div style="background:#F3F4F6;border-radius:10px;padding:10px 12px;margin:14px 0"><div style="font-size:17px;font-weight:800">${e(num)}</div>${l.nota?`<div style="font-size:13px;color:#4b5563;margin-top:2px">${e(l.nota)}</div>`:""}</div>
+    <div style="background:#FEE2E2;border-radius:10px;padding:10px;text-align:center;margin-bottom:14px"><div style="font-size:13px;color:#991B1B">Si no lo atiendes, se rotará a otra asesora en</div><div id="agcd" style="font-size:30px;font-weight:800;color:#991B1B">${mm}</div></div>
+    ${AGX.re==l.id?`<div style="font-size:13px;font-weight:700;margin-bottom:6px">Nueva fecha y hora para retomarlo</div><input id="agnew" type="datetime-local" value="${def}" style="width:100%;margin:0 0 8px;box-sizing:border-box"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button onclick="agGuardar(${l.id})" style="margin:0;background:#16A34A!important;color:#fff!important">Guardar hora</button><button onclick="AGX.re=null;agTick()" style="margin:0">Volver</button></div>`
+    :`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button onclick="agAtender(${l.id})" style="margin:0;background:#F97316!important;color:#fff!important;font-weight:800">Atender ahora</button><button onclick="AGX.re=${l.id};agTick()" style="margin:0">Reagendar hora</button></div>`}
+    <div style="font-size:12px;color:#6b7280;text-align:center;margin-top:10px">Suena cada 30 s hasta que elijas una opción</div></div>`;
+   document.body.appendChild(ov);AGX.son=0}
+  const cd=document.getElementById("agcd");if(cd&&cd.textContent!==mm)cd.textContent=mm;
+  if(AGX.re!=l.id&&Date.now()-AGX.son>=30000){AGX.son=Date.now();agSonar()}
+ }else{if(ov)ov.remove();
+  if(!bn){bn=document.createElement("div");bn.id="agbn";bn.style.cssText="position:fixed;top:0;left:0;right:0;z-index:2147482000;background:#DC2626;color:#fff;padding:8px 12px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap";document.body.appendChild(bn)}
+  const h=`🔔 ${e(l.tip)} ${e(num)} · quedaste a las ${e(hAg)} · se rota en <span>${mm}</span> <button onclick="agAtender(${l.id})" style="width:auto;margin:0;padding:3px 12px;background:#fff!important;color:#DC2626!important;font-weight:800">Ver</button>`;
+  if(bn.dataset.h!==h){bn.dataset.h=h;bn.innerHTML=h}}}
+function agAtender(id){const l=agDue();if(l)AGX.vis[l.id+"|"+l.agenda]=Date.now();AGX.re=null;const ov=document.getElementById("agov");if(ov)ov.remove();
+ try{if(esAs()&&FX.tab!="Leads")ir("Leads")}catch(_){}
+ LA.abre=LA.abre||{};LA.abre[id]=1;try{laRd()}catch(_){}
+ setTimeout(()=>{const x=document.getElementById("lr"+id)||document.getElementById("lv"+id);if(x){const c=x.closest(".cd")||x;c.scrollIntoView({behavior:"smooth",block:"center"});c.style.outline="3px solid #F59E0B";setTimeout(()=>{c.style.outline=""},6000)}},500)}
+async function agGuardar(id){if(AGX.busy)return;const l=(LA.d.leads||[]).find(x=>x.id==id),v=(document.getElementById("agnew")||{}).value;
+ if(!l||!v)return alert("Elige la nueva fecha y hora");const d=new Date(v);if(!(d>new Date()))return alert("La nueva hora tiene que ser más tarde que ahora");
+ AGX.busy=1;try{const{error}=await sb.rpc("lead_tipificar",{p_codigo:FX.code,p_lead:id,p_tip:l.tip,p_agenda:d.toISOString(),p_nota:null});if(error)return alert(error.message);
+  l.agenda=d.toISOString();AGX.re=null;const ov=document.getElementById("agov");if(ov)ov.remove();LA.ids=null;laLatido();if(typeof msg=="function")msg("✅ Reagendado para las "+agH(d))}finally{AGX.busy=0}}
+function laTick(){if(!LA.d)return;try{agTick()}catch(_){}LA.d.leads.forEach(l=>{if(l.estado=="retenido"&&l.agenda){const d=new Date(l.agenda).getTime()-(Date.now()-LA.off);if(d<=300000&&d>-60000)laRecordar(l)}});const now=Date.now()-LA.off;let vencio=0;LA.d.leads.forEach(l=>{if(!l.vence)return;const el=document.getElementById("lv"+l.id);const s=Math.round((new Date(l.vence).getTime()-now)/1000);if(s<=0)vencio=1;if(!el)return;
  const g=l.llamo||l.bloc!=null||LA.ll[l.id],mm=`${Math.floor(Math.max(0,s)/60)}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
  const h=s<=0?`<span style="color:#EF4444">⏱ Pasando al siguiente…</span>`:s<=300?`<span style="color:#EF4444">⚠️ ${g?"Sin movimiento · ":""}se va en ${mm}</span>${g?` <button style="width:auto;margin:0 0 0 6px;padding:2px 9px;font-size:12px" onclick="laSigo(${l.id})">Sí, sigo</button>`:""}`:g?`<span style="color:#0B8F5F">🟢 En gestión</span>`:`<span style="color:#F59E0B">📞 Llámalo · ${mm}</span>`;
  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}});if(vencio&&!LA.vz){LA.vz=1;setTimeout(()=>{LA.vz=0;laLatido()},3000)}}
@@ -1175,7 +1217,7 @@ function laRd(){const box=document.getElementById("lbox");if(!box)return;const D
   :`<div class=cd><p class=mu style="margin:0">${D.disponible?"Esperando el siguiente lead… te avisará con sonido.":"No tienes leads nuevos. Ponte disponible para recibir."}</p></div>`;
  if(AG.length){h+=`<div style="margin:14px 0 8px;font-weight:800;font-size:16px">Mis agendados <span class=mu>(${AG.length}) · ordenados por hora</span></div><div>`;
   h+=AG.map(l=>{const tarde=l.agenda&&new Date(l.agenda)<new Date(Date.now()-LA.off),ab=LA.abre&&LA.abre[l.id];
-   return`<div class=cd style="${tarde?"border:2px solid #EF4444":""}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap"><b style="${tarde?"color:#EF4444":""}">${l.wsp_vence?"💬 Esperando respuesta":(tarde?"⏰ ¡Toca llamar! ":"📅 ")+(l.agenda?laCuando(l.agenda):"")}</b>${lTipCh(l.tip)}</div>
+   return`<div class=cd id=lr${l.id} style="${tarde?"border:2px solid #EF4444":""}"><div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap"><b style="${tarde?"color:#EF4444":""}">${l.wsp_vence?"💬 Esperando respuesta":(tarde?"⏰ ¡Toca llamar! ":"📅 ")+(l.agenda?laCuando(l.agenda):"")}</b>${lTipCh(l.tip)}</div>
    <div style="font-size:19px;font-weight:800;margin:6px 0 2px">${e(l.numero)}</div><div class=mu style="font-size:12px">${e([l.tipo||"",l.origen=="CAMPAÑA"?laCamp(l.campana):l.origen].filter(Boolean).join(" · "))}</div>${tarde?`<div style="color:#EF4444;font-size:12px;margin-top:2px">Si no lo tipificas 30 min después de la hora, pasa a otro asesor.</div>`:""}
    ${alr(l)}${nota(l)}${laBotones(l.tel||l.numero,1,l.id)}${blBoton(l)}
    ${ab?`${arroba(l)}${datos(l)}${lObs(l.obs)}${tipBox(l)}`:`<button class=g style="margin-top:8px" onclick="LA.abre[${l.id}]=1;laRd()">Ver datos y tipificar</button>`}</div>`}).join("");h+=`</div>`}
