@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V185",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V186",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -3600,6 +3600,25 @@ body.fx-gui #fxGui{display:block}
 #fxArb small{display:block;font-size:11px;color:#fff;opacity:.85;font-weight:600}
 #fxArb span{display:inline-block;animation:fxSalta 2s ease-in-out infinite}
 @media(max-width:640px){#fxBan{font-size:13px;padding:8px 84px 8px 12px;border-radius:12px;margin-bottom:10px}#fxBan small{display:block;margin:1px 0 0;font-size:11px}#fxBan .em{font-size:17px;gap:5px;right:10px}#fxTri{width:190px}}
+#fxArb.fxe{font-size:0;margin:8px 10px 4px;line-height:1}
+#fxArb.fxe svg{width:100%;max-width:210px;height:auto;display:block;margin:0 auto;border-radius:14px;box-shadow:0 0 0 1px #F472B633,0 6px 18px #0006}
+#fxArb.fxe small{margin-top:5px;font-size:12px}
+#fxArb.fxe svg line{stroke-width:2;stroke-linecap:round}
+.fxe-fw{animation:fxeFw 2.4s ease-out infinite;opacity:0}
+@keyframes fxeFw{0%{transform:scale(.1);opacity:1}65%{opacity:1}100%{transform:scale(1);opacity:0}}
+.fxe-st{animation:fxeSt 1.8s ease-in-out infinite}
+@keyframes fxeSt{0%,100%{opacity:.25}50%{opacity:1}}
+.fxe-ve{animation:fxeVe 4s steps(1) infinite}
+@keyframes fxeVe{0%,70%{opacity:1}71%,100%{opacity:.2}}
+.fxe-neon{animation:fxeNe 3.2s infinite}
+.fxe-neon rect{filter:drop-shadow(0 0 4px #F472B6)}
+.fxe-neon text{filter:drop-shadow(0 0 3px currentColor)}
+@keyframes fxeNe{0%,17%,21%,58%,62%,100%{opacity:1}19%,60%{opacity:.3}}
+.fxe-cor{animation:fxeCor 3s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fxeCor{0%,45%{transform:translate(0,0) rotate(0);opacity:1}65%{transform:translate(6px,-22px) rotate(170deg);opacity:1}85%,100%{transform:translate(12px,-40px) rotate(320deg);opacity:0}}
+.fxe-esp{animation:fxeEsp 3s infinite;transform-box:fill-box;transform-origin:center bottom;opacity:0}
+@keyframes fxeEsp{0%,48%{transform:scale(0);opacity:0}60%{opacity:1}95%,100%{transform:scale(1.5) translateY(-8px);opacity:0}}
+#fxArb.fxe *{animation-play-state:running!important}
 /* ===== V182 AÑO NUEVO: fuegos artificiales, confeti y cuenta regresiva ===== */
 #fxFw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:34;opacity:.85}
 #fx .cf{position:absolute;top:-20px;width:8px;height:13px;border-radius:2px;animation:fxCf linear infinite;will-change:transform}
@@ -3648,8 +3667,8 @@ function fxNdom(y,mo,n,dow){const d=new Date(Date.UTC(y,mo,1));let c=0;while(tru
 function fxTemas(y){const D=(m,d)=>new Date(Date.UTC(y,m-1,d)),mas=(d,n)=>new Date(d.getTime()+n*864e5),P=fxPascua(y),MA=fxNdom(y,4,2,0),PA=fxNdom(y,5,3,0),BF=mas(fxNdom(y,10,4,4),1);
  const NAV={g1:"#166534",g2:"#15803D",bolas:["#EF4444","#FACC15","#3B82F6","#E5E7EB","#A855F7"]};
  return[
- {id:"anio",a:D(1,1),b:D(1,2),t:`🎆 ¡Feliz Año Nuevo ${y}, equipo JM!`,s:"Arrancamos el año con todo 🚀",em:["🥂","🍾","🎉"],ll:["✨","🎉","🎊","⭐","🥂"],gr:"linear-gradient(120deg,#1E1B4B,#6D28D9 30%,#0F172A 60%,#B45309 85%,#1E1B4B)",fw:1,arb:"🎆",arbt:`¡Feliz ${y}!`},
- {id:"anio2",a:D(12,27),b:D(12,31),t:`🎆 ¡Se viene el ${y+1}, equipo JM!`,s:"Cerremos el año con todo 🚀",em:["🥂","🍾","🎉"],ll:["✨","🎉","🎊","⭐","🥂"],gr:"linear-gradient(120deg,#1E1B4B,#6D28D9 30%,#0F172A 60%,#B45309 85%,#1E1B4B)",fw:1,cuenta:Date.UTC(y+1,0,1,5),arb:"🎆",arbt:`¡Feliz ${y+1}!`},
+ {id:"anio",a:D(1,1),b:D(1,2),t:`🎆 ¡Feliz Año Nuevo ${y}, equipo JM!`,s:"Arrancamos el año con todo 🚀",em:["🥂","🍾","🎉"],ll:["✨","🎉","🎊","⭐","🥂"],gr:"linear-gradient(120deg,#1E1B4B,#6D28D9 30%,#0F172A 60%,#B45309 85%,#1E1B4B)",fw:1,esc:y,arb:"🎆",arbt:`¡Feliz ${y}!`},
+ {id:"anio2",a:D(12,27),b:D(12,31),t:`🎆 ¡Se viene el ${y+1}, equipo JM!`,s:"Cerremos el año con todo 🚀",em:["🥂","🍾","🎉"],ll:["✨","🎉","🎊","⭐","🥂"],gr:"linear-gradient(120deg,#1E1B4B,#6D28D9 30%,#0F172A 60%,#B45309 85%,#1E1B4B)",fw:1,cuenta:Date.UTC(y+1,0,1,5),esc:y+1,arb:"🎆",arbt:`¡Feliz ${y+1}!`},
  {id:"navidad",a:D(12,1),b:D(12,26),t:"🎄 ¡Felices fiestas, equipo JM!",s:"Ho ho ho… ¡vamos por la sobre-meta de diciembre! 🎁",em:["🎅","🎁","⛄"],ll:["❄","❅","❄","❆","⭐","❄","❅","🎁"],nieve:1,gr:"linear-gradient(120deg,#B91C1C,#DC2626 35%,#15803D 65%,#166534)",gui:NAV,tri:1,arb:"🎄<b>⭐</b>",arbt:"¡Felices fiestas!"},
  {id:"carnaval",a:mas(P,-49),b:mas(P,-47),t:"🎭 ¡Feliz Carnaval, equipo!",s:"Cuidado con los globos 💦",em:["🎭","🎈","💦"],ll:["🎈","🎊","💦","🎭"],gr:"linear-gradient(120deg,#7C3AED,#DB2777 40%,#F59E0B 75%,#10B981)"},
  {id:"semanasanta",a:mas(P,-7),b:P,t:"🕊️ Semana Santa",s:"Que sea una semana de paz y buenas ventas",em:["🕊️","🌿","✨"],ll:["🕊️","🌿"],gr:"linear-gradient(120deg,#6D28D9,#8B5CF6 50%,#A78BFA)"},
@@ -3708,7 +3727,20 @@ function fxTrineo(){
  </g>
  ${R(290,72,0,.15)}${R(360,60,1,0)}
  </g></svg>`}
-function fxArbol(){const t=FXT;if(!t||!t.arb)return;const nv=document.getElementById("nv");if(nv&&!document.getElementById("fxArb"))nv.insertAdjacentHTML("afterend",`<div id=fxArb><span>${t.arb}</span><small>${t.arbt||""}</small></div>`)}
+function fxArbol(){const t=FXT;if(!t||!t.arb)return;const nv=document.getElementById("nv");if(nv&&!document.getElementById("fxArb"))nv.insertAdjacentHTML("afterend",t.esc?fxEscena(t.esc):`<div id=fxArb><span>${t.arb}</span><small>${t.arbt||""}</small></div>`)}
+// V186: escena de Año Nuevo en el menú: Lima de noche con fuegos, letrero de neón y champán que se descorcha
+function fxEscena(y){const fw=(cx,cy,c,d,r)=>`<g class=fxe-fw style="transform-origin:${cx}px ${cy}px;animation-delay:${d}s">${[0,45,90,135,180,225,270,315].map(a=>{const q=a*Math.PI/180;return`<line x1=${cx} y1=${cy} x2=${(cx+Math.cos(q)*r).toFixed(1)} y2=${(cy+Math.sin(q)*r).toFixed(1)} stroke="${c}"/>`}).join("")}${[22,67,112,157,202,247,292,337].map(a=>{const q=a*Math.PI/180;return`<circle cx=${(cx+Math.cos(q)*r*.7).toFixed(1)} cy=${(cy+Math.sin(q)*r*.7).toFixed(1)} r=1.3 fill="${c}"/>`}).join("")}</g>`;
+ return`<div id=fxArb class=fxe><svg viewBox="0 0 200 150" role="img" aria-label="¡Feliz ${y}!">
+ <rect width=200 height=150 rx=14 fill="#0A1230"/>
+ ${[[18,14],[60,8],[150,12],[186,30],[34,48],[172,58],[96,6]].map((s,i)=>`<circle class=fxe-st cx=${s[0]} cy=${s[1]} r=1.2 fill="#fff" style="animation-delay:${i*.35}s"/>`).join("")}
+ ${fw(40,30,"#F472B6",0,20)}${fw(160,26,"#FACC15",.8,18)}${fw(100,20,"#38BDF8",1.6,14)}
+ <g class=fxe-neon><rect x=52 y=44 width=96 height=44 rx=9 fill="#0A1230" stroke="#F472B6" stroke-width=2.5 /><text x=100 y=61 text-anchor=middle font-size=12 font-weight=800 letter-spacing=3 fill="#F9A8D4">FELIZ</text><text x=100 y=82 text-anchor=middle font-size=21 font-weight=900 fill="#7DD3FC">${y}</text></g>
+ <path d="M0 150V118H12V108H22V122H32V98H40V114H48V92H56V112H66V104H76V86H86V110H96V100H106V116H116V90H128V112H138V104H150V120H160V96H170V114H182V106H200V150Z" fill="#1E293B"/>
+ <path d="M76 86 L81 78 L86 86" fill="#1E293B"/>
+ ${[[25,112],[43,100],[51,98],[79,92],[79,100],[119,96],[119,104],[163,102],[173,110],[59,106]].map((w,i)=>`<rect class=fxe-ve x=${w[0]} y=${w[1]} width=3 height=3 fill="#FDE68A" style="animation-delay:${i*.6}s"/>`).join("")}
+ <g transform="translate(176 112) rotate(-22)"><rect x=-7 y=-6 width=14 height=34 rx=5 fill="#065F46"/><rect x=-3.5 y=-20 width=7 height=16 rx=2 fill="#065F46"/><rect x=-7 y=4 width=14 height=10 fill="#FDE68A"/><rect class=fxe-cor x=-3.5 y=-25 width=7 height=6 rx=1.5 fill="#B45309"/>
+ <g class=fxe-esp><circle cx=-4 cy=-30 r=3 fill="#fff"/><circle cx=4 cy=-34 r=3.6 fill="#fff"/><circle cx=0 cy=-40 r=2.6 fill="#FDE68A"/><circle cx=7 cy=-28 r=2 fill="#F472B6"/><circle cx=-8 cy=-37 r=2 fill="#38BDF8"/></g></g>
+ </svg><small>¡Feliz ${y}!</small></div>`}
 // V182: fuegos artificiales (canvas liviano: se pausa si la pestaña no se ve y descansa cuando no hay chispas)
 let FW=null;
 const OSC=()=>(document.documentElement.dataset.t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))=="dark";
