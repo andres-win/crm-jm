@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V183",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V184",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -248,7 +248,8 @@ function lugarPlan(r){const p=String(r.plan||"").toUpperCase().trim(),pr=parseFl
  if(PLAN_PROV.has(p))return"P";if(TAR_LIMA[p]&&pr>0)return pr<TAR_LIMA[p]-0.5?"P":"L";return null}
 // V121: una venta INSTALADA (o PROGRAMADA con fecha) cuenta en el mes en que se instala, no en el que se vendió
 function mesCuenta(r){return(r.estado=="instalada"||r.estado=="programada")&&r.fecha_inst?String(r.fecha_inst).slice(0,7):r.mes}
-function lugarDe(r){const lp=lugarPlan(r);if(lp)return lp;return lugarDist(r)}
+// V184: manda el DISTRITO (o las coordenadas) de la instalación; el plan solo se usa si la venta no trae distrito ni coordenadas
+function lugarDe(r){if(String(r.distrito||"").trim()||(+r.lat&&+r.lng))return lugarDist(r);return lugarPlan(r)||"L"}
 function lugarDist(r){const d=String(r.distrito||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
  if(d){if(PROV_RX.test(d))return"P";const b=d.replace(/\s*-\s*LIMA$/,"").replace(/^DISTRITO DE /,"");if(LIMA_D.has(b)||LIMA_D.has(d))return"L";if([...LIMA_D].some(x=>x.length>5&&d.includes(x)))return"L"}
  const la=+r.lat,ln=+r.lng;if(la&&ln)return(la>-12.56&&la<-11.55&&ln>-77.27&&ln<-76.6)?"L":"P";return d?"P":"L"}
