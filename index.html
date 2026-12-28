@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V182",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V183",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -846,6 +846,9 @@ function fxRd(){try{bnavRd()}catch(_){}const A=FX.as,TT={Leads:"Mis leads",Midia
  if(FX.tab=="Cobertura"){$("#m").innerHTML=vCob()+pie;cov();laBadge();return}
  $("#m").innerHTML=`<div id=mdbox>${mdHTML()}</div>`+pie;laBadge();mdCargar()}
 /* ---- Mis datos del asesor ---- */
+// V183: LIMA o PROVINCIA de cada venta del asesor (misma regla que la Central: por plan/precio y si no, por distrito o coordenadas)
+function mdLug(v){return lugarDe({plan:v.p,precio_regular:v.pr,distrito:v.di,lat:v.la,lng:v.ln})}
+const fmtEq=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace(".",",");
 const MD={f:null,l:null,m:null};
 async function mdCargar(){try{const[f,l,a,m]=await Promise.all([sb.rpc("app_mis_fichas",{p_codigo:FX.code}),sb.rpc("app_mis_leads",{p_codigo:FX.code}),sb.rpc("app_asesor",{p_codigo:FX.code}),sb.rpc("app_mi_meta",{p_codigo:FX.code})]);MD.m=m.data||null;
  MD.f=f.data||[];MD.l=l.data||null;if(a.data)FX.as=a.data}catch(_){}const b=document.getElementById("mdbox");if(b&&FX.tab=="Mis ventas")b.innerHTML=mdHTML()}
@@ -853,13 +856,15 @@ function mdWa(){const w=laWaPref();return`<div class=cd><b>💬 Mi WhatsApp en e
 function mdTel(){const t=laTelPref();return`<div class=cd><b>📞 Mis llamadas en esta PC</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button style="width:auto;margin:0" class="${t!="qr"?"":"g"}" onclick="laTelSet('sip');document.getElementById('mdbox').innerHTML=mdHTML()">🖥 MicroSIP</button><button style="width:auto;margin:0" class="${t=="qr"?"":"g"}" onclick="laTelSet('qr');document.getElementById('mdbox').innerHTML=mdHTML()">📱 Código para el celular</button></div><p class=mu style="margin:6px 0 0">Con MicroSIP, el botón Llamar marca directo. La primera vez el navegador pregunta si abre MicroSIP: marca "Permitir siempre" y dale Abrir.</p></div>`}
 function mdHTML(){return(LMOVIL?"":mdTel()+mdWa())+mdHTML0()}
 function mdHTML0(){const A=FX.as,V=A.ventas||[],c=k=>V.filter(v=>v.e==k).length,L=MD.l,pc=(a,b)=>b?Math.round(a*100/b)+"%":"—";
+ const VI=V.filter(v=>v.e=="instalada"),iL=VI.filter(v=>mdLug(v)=="L").length,iP=VI.length-iL,iEq=iL+iP/2;
  const rk=(A.equipo||[]),pos=rk.findIndex(x=>x.n==A.nombre);
  let h=`<div class=cd><b>${e(A.nombre)}</b> <span class=mu>· ${e(A.mes||"")}</span>${A.actualizado?`<span class=mu> · ventas actualizadas ${e(new Date(A.actualizado).toLocaleString("es-PE"))}</span>`:""}
- <div class=vtab style="margin-top:10px">${[["Ventas del mes",V.length],["Instaladas",c("instalada")],["Programadas",c("programada")],["En proceso",c("en_proceso")],["Recuperables",c("caida_recuperable")],["Caídas",c("caida")]].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}</div></div>`;
+ <div class=vtab style="margin-top:10px">${[["Ventas del mes",V.length,`🏙️ Lima ${V.filter(v=>mdLug(v)=="L").length} · 🌄 Prov. ${V.filter(v=>mdLug(v)=="P").length}`],["Instaladas",c("instalada"),`${iL} de Lima + ${iP} de provincia`],["Programadas",c("programada")],["En proceso",c("en_proceso")],["Recuperables",c("caida_recuperable")],["Caídas",c("caida")]].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b>${x[2]?`<em class=vsub>${x[2]}</em>`:""}</div>`).join("")}</div>
+ <div class=mdlp><div class=l><small>🏙️ Instaladas LIMA</small><b>${iL}</b><em>cada una suma 1</em></div><div class=p><small>🌄 Instaladas PROVINCIA</small><b>${iP}</b><em>2 de provincia suman 1</em></div><div class=t><small>✅ Instaladas que suman</small><b>${fmtEq(iEq)}</b><em>${iL} + (${iP} ÷ 2)</em></div></div></div>`;
  const MM=MD.m;if(MM&&MM.meta){const p=Math.min(100,Math.round(MM.instaladas*100/MM.meta));h+=`<div class=cd><b>🎯 Mi meta del mes</b> <span class=mu>· ${MM.instaladas} de ${MM.meta} instaladas</span><div style="margin-top:10px;height:14px;border-radius:8px;background:var(--bg);overflow:hidden"><div style="height:100%;width:${p}%;background:${p>=100?"#0B8F5F":"#FF7A1A"}"></div></div><p class=mu style="margin:6px 0 0">${p>=100?"¡Meta cumplida! 🎉":`Te faltan <b>${MM.meta-MM.instaladas}</b> instaladas (${p}%).`}</p></div>`}
  h+=`<div class=cd><b>Mis leads del mes</b>${L?`<div class=vtab style="margin-top:10px">${[["Recibidos",L.recibidos],["Tipificados",L.tipificados],["Sin gestión (5 min)",L.sin_gestion],["Ventas",L.ventas],["Efectividad",pc(L.ventas,L.recibidos)]].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}</div>
  ${Object.keys(L.tips||{}).length?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${Object.entries(L.tips).sort((a,b)=>b[1]-a[1]).map(([t,n])=>lTipCh(t+" · "+n)).join("")}</div>`:""}`:`<p class=mu>Cargando…</p>`}</div>`;
- h+=`<div class=cd><b>Mis ventas del mes</b> <span class=mu>(${V.length})</span><table class=rt style="margin-top:8px"><tr><th>Cliente</th><th>Doc.</th><th>Plan</th><th>Venta</th><th>Instalación</th><th>STATUS</th><th>Estado</th></tr>${V.map(v=>`<tr><td>${e(v.c||"—")}</td><td>****${e(v.d)}</td><td>${e(v.p||"POR DEFINIR")}</td><td>${e(v.f||"—")}</td><td>${e(v.fi||"—")}${v.r?`<br><small>${e(v.r)}</small>`:""}</td><td><small>${e(v.s||"")}</small></td><td>${ch([(FXE[v.e]||[v.e])[0],(FXE[v.e]||["","nc"])[1]])}</td></tr>`).join("")||"<tr><td colspan=7>Aún no tienes ventas este mes</td></tr>"}</table></div>`;
+ h+=`<div class=cd><b>Mis ventas del mes</b> <span class=mu>(${V.length})</span><table class=rt style="margin-top:8px"><tr><th>Cliente</th><th>Doc.</th><th>Plan</th><th>Lugar</th><th>Venta</th><th>Instalación</th><th>STATUS</th><th>Estado</th></tr>${V.map(v=>`<tr><td>${e(v.c||"—")}</td><td>****${e(v.d)}</td><td>${e(v.p||"POR DEFINIR")}</td><td>${mdLug(v)=="L"?"🏙️ Lima":"🌄 Provincia"}</td><td>${e(v.f||"—")}</td><td>${e(v.fi||"—")}${v.r?`<br><small>${e(v.r)}</small>`:""}</td><td><small>${e(v.s||"")}</small></td><td>${ch([(FXE[v.e]||[v.e])[0],(FXE[v.e]||["","nc"])[1]])}</td></tr>`).join("")||"<tr><td colspan=8>Aún no tienes ventas este mes</td></tr>"}</table></div>`;
  if(rk.length)h+=`<div class=cd><b>Ranking del equipo</b> <span class=mu>· instaladas del mes${pos>=0?` · vas en el puesto ${pos+1} de ${rk.length}`:""}</span><table style="margin-top:8px"><tr><th>#</th><th>Asesor</th><th>Instaladas</th></tr>${rk.map((x,i)=>`<tr style="${x.n==A.nombre?"font-weight:700;background:#0B8F5F1A":""}"><td>${i+1}</td><td>${e(x.n)}</td><td>${x.i}</td></tr>`).join("")}</table></div>`;
  const F=MD.f;window.MDF=F||[];
  h+=`<div class=cd><b>Mis fichas enviadas</b> <span class=mu>${F?`(últimas ${F.length})`:""}</span>${F==null?`<p class=mu>Cargando…</p>`:F.length?`<table style="margin-top:8px"><tr><th>Fecha</th><th>Cliente</th><th>Documento</th><th>Plan</th><th>Cobertura</th><th></th></tr>${F.map((f,i)=>`<tr><td>${e(new Date(f.at).toLocaleString("es-PE"))}</td><td>${e(f.cliente)}</td><td>${e(f.doc)}</td><td>${e(f.plan)}</td><td>${ch(f.cobertura?["OK","ok"]:["No registrado","bad"])}</td><td style="white-space:nowrap"><button class=g style="width:auto;display:inline;margin:0" onclick="navigator.clipboard.writeText(MDF[${i}].texto);this.textContent='Copiada'">Copiar</button> <button class=g style="width:auto;display:inline;margin:0;color:#EF4444" title="Eliminar" onclick="mdBorrar(${f.id})">🗑</button></td></tr>`).join("")}</table>`:`<p class=mu>Aún no envías fichas desde el CRM.</p>`}</div>`;
@@ -2029,13 +2034,29 @@ function emRd(){const b=document.getElementById("emb");if(!b||!EM.d)return;const
 
 /* ================= V22 · AVISOS AL ASESOR ================= */
 const AV={n:0,d:null,t:null,primera:1};
-function avIniciar(){if(AV.t)return;avCargar();AV.t=setInterval(avCargar,60000)}
+function avIniciar(){if(AV.t)return;avCargar();AV.t=setInterval(avCargar,60000);const m=document.getElementById("m");if(m)new MutationObserver(()=>{clearTimeout(AV.mo);AV.mo=setTimeout(avPop,120)}).observe(m,{childList:true})}
 async function avCargar(){const{data}=await sb.rpc("app_avisos",{p_codigo:FX.code});if(!data)return;const nuevos=data.sin_leer>AV.n&&!AV.primera;AV.primera=0;AV.n=data.sin_leer;AV.d=data;
  const s=document.getElementById("avb");if(s)s.textContent=AV.n?" ("+AV.n+")":"";
  if(nuevos){const a=data.avisos.find(x=>!x.leido);try{laAviso&&0}catch(_){}try{const c=LA.ac||(LA.ac=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=1046;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);o.start();o.stop(c.currentTime+.4)}catch(_){}
   try{if(window.Notification&&Notification.permission=="granted")new Notification("Novedad de tu venta",{body:a?a.texto:""})}catch(_){}
   if(typeof msg=="function"&&a)msg(a.texto)}
- if(FX.tab=="Avisos")avRd()}
+ if(FX.tab=="Avisos")avRd();avPop()}
+const AVT={instalada:["✅ ¡INSTALADA!","#0B8F5F"],programada:["📅 PROGRAMADA","#2a78d6"],caida_recuperable:["⚠️ SE PUEDE RECUPERAR","#F59E0B"],caida:["❌ SE CAYÓ","#EF4444"]};
+function avPend(){return((AV.d&&AV.d.avisos)||[]).filter(a=>!a.leido)}
+// V183: los avisos nuevos salen en la pantalla donde esté (Leads, Ficha, Mis datos…), no solo en la pestaña Avisos
+function avPop(){let w=document.getElementById("avpop");if(!document.body.classList.contains("as")||FX.tab=="Avisos"){if(w)w.remove();avTira();return}
+ const P=avPend();if(!P.length){if(w)w.remove();avTira();return}
+ if(!w){w=document.createElement("div");w.id="avpop";document.body.appendChild(w)}
+ const V=P.slice(0,3),key=V.map(a=>a.id).join(",")+"|"+P.length;if(w.dataset.k==key){avTira();return}w.dataset.k=key;w.innerHTML=V.map(a=>{const[tt,c]=AVT[a.tipo]||["🔔 AVISO","#8a93b3"],urg=a.tipo=="caida_recuperable";
+  return`<div class="ap${urg?" urg":""}" style="--ac:${c}"><b class=t>${tt}</b><div class=tx>${e(a.texto)}</div><small>${e(new Date(a.creado).toLocaleString("es-PE"))}</small><div class=bt>${urg?`<button onclick="avIrLead(${a.id})">📞 Atender ahora</button>`:""}<button class=g onclick="avOk(${a.id})">✓ Entendido</button></div></div>`}).join("")+
+  (P.length>3?`<span class=mas onclick="avVerTodos()">+${P.length-3} avisos más · ver todos</span>`:"");avTira()}
+function avTira(){const m=document.getElementById("m");if(!m)return;let t=document.getElementById("avtira");const P=avPend(),rec=P.filter(a=>a.tipo=="caida_recuperable").length;
+ if(!document.body.classList.contains("as")||FX.tab=="Avisos"||!P.length){if(t)t.remove();return}
+ const h=`<span>🔔 Tienes ${P.length} aviso${P.length>1?"s":""} de tus ventas sin ver${rec?` · <span style="color:#F59E0B">${rec} recuperable${rec>1?"s":""} para hoy</span>`:""}</span><button onclick="avVerTodos()">Ver avisos</button>`;
+ if(!t){m.insertAdjacentHTML("afterbegin",`<div id=avtira>${h}</div>`);const f=document.getElementById("fxBan");if(f)m.insertBefore(document.getElementById("avtira"),f.nextSibling)}else if(t.innerHTML!=h)t.innerHTML=h}
+async function avOk(id){const a=((AV.d&&AV.d.avisos)||[]).find(x=>x.id==id);if(a)a.leido=true;AV.n=Math.max(0,AV.n-1);const s=document.getElementById("avb");if(s)s.textContent=AV.n?" ("+AV.n+")":"";avPop();try{await sb.rpc("app_aviso_leer",{p_codigo:FX.code,p_id:id})}catch(_){}}
+function avVerTodos(){FX.tab="Avisos";fxRd()}
+function avIrLead(id){avOk(id);FX.tab="Mis ventas";fxRd()}
 async function avLeer(){await sb.rpc("app_avisos_leer",{p_codigo:FX.code});AV.n=0;const s=document.getElementById("avb");if(s)s.textContent=""}
 function avRd(){const b=document.getElementById("avbox");if(!b)return;const D=AV.d;if(!D){b.innerHTML=`<div class=cd>Cargando avisos…</div>`;return}
  const col={instalada:"#0B8F5F",caida:"#EF4444",caida_recuperable:"#F59E0B",programada:"#2a78d6"};
@@ -2074,7 +2095,7 @@ async function go(){msg();const u=$("#lu").value.trim(),p=$("#lp").value,ems=u.i
 async function out(){try{localStorage.removeItem("crm_a")}catch(_){}try{await sb.auth.signOut()}catch(_){}location.href=location.pathname}
 /* ---- asesora ---- */
 let F={};
-async function asesora(){document.body.classList.add("as");dynManifest(code);$("#sl").innerHTML="";$("#nv").innerHTML="";
+async function asesora(){document.body.classList.add("as");setTimeout(avPop,600);dynManifest(code);$("#sl").innerHTML="";$("#nv").innerHTML="";
  const{data,error}=await sb.rpc("app_asesor",{p_codigo:code});
  if(error||!data){try{localStorage.removeItem("crm_a")}catch(_){};$("#m").innerHTML=`<div class=cd><span class=er>Link no válido o asesor desactivado. Pide tu link a tu supervisor.</span><p><a href="#" onclick="location.href=location.pathname;return false">Soy del equipo: iniciar sesión</a></p></div>`;return}
  FX.code=code;FX.as=data;document.body.classList.remove("lg");try{if(localStorage.crm_co)document.body.classList.add("co")}catch(_){}fxRd();try{asisInit()}catch(_){}} function mp(t,pr){const s=(t.match(/\d{3,4}/)||[])[0];if(!s||!pr)return"";const l1=/L1MAX/i.test(t),dg=/DGO/i.test(t),gm=/GAMER/i.test(t),wt=/WTV|WINTV|WIN TV/i.test(t),x=PL.find(p=>p.nombre.includes(s)&&/L1MAX/i.test(p.nombre)==l1&&/DGO/i.test(p.nombre)==dg&&/GAMER/i.test(p.nombre)==gm&&/WTV/i.test(p.nombre)==wt&&+p.precio==pr);return x?x.id:""}
@@ -3596,6 +3617,27 @@ body.fx-fw #fxArb small{background:linear-gradient(90deg,#FDE68A,#F472B6,#A78BFA
 @keyframes fxFin{0%{opacity:0;transform:scale(.6)}8%{opacity:1;transform:scale(1.05)}14%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
 @media(max-width:640px){#fxBan .cta{display:flex;margin:4px 0 0}#fxBan .cta b{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#fx .cp,#fxBan,#fxBan .em span,#fxBan::after,#fxGui .bola,#fxTri,#fxTri *,#fxArb b,#fxArb span{animation-play-state:running!important}}
+.vtab em.vsub{display:block;font-style:normal;font-size:10.5px;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdlp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.mdlp>div{border-radius:14px;padding:10px 6px;text-align:center;background:var(--bg);border:1px solid transparent}
+.mdlp small{display:block;font-size:11.5px;font-weight:700}.mdlp b{display:block;font-size:26px;line-height:1.15}.mdlp em{display:block;font-style:normal;font-size:10.5px;opacity:.75}
+.mdlp .l{border-color:#2563EB55}.mdlp .l b{color:#3B82F6}.mdlp .p{border-color:#D9770655}.mdlp .p b{color:#F59E0B}.mdlp .t{border-color:#0B8F5F66;background:linear-gradient(180deg,#0B8F5F1F,var(--bg))}.mdlp .t b{color:#10B981}
+@media(max-width:640px){.mdlp{gap:5px}.mdlp b{font-size:20px}.mdlp small{font-size:10px}}
+/* V183: avisos que aparecen donde esté trabajando el asesor */
+#avpop{position:fixed;top:64px;right:14px;z-index:70;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 28px));pointer-events:none}
+#avpop .ap{pointer-events:auto;background:var(--c);color:var(--tx,inherit);border:1px solid var(--ln);border-radius:14px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px #0006;border-left:6px solid var(--ac);animation:apEntra .35s ease;position:relative}
+#avpop .ap b.t{display:block;font-size:12px;letter-spacing:.3px;color:var(--ac);margin-bottom:2px}
+#avpop .ap .tx{font-size:13.5px;line-height:1.35}
+#avpop .ap small{display:block;opacity:.7;margin-top:3px;font-size:11px}
+#avpop .ap .bt{display:flex;gap:6px;margin-top:8px}
+#avpop .ap .bt button{width:auto;margin:0;padding:6px 10px;font-size:12.5px}
+#avpop .ap.urg{animation:apEntra .35s ease,apLate 1.6s ease-in-out .4s infinite}
+#avpop .mas{pointer-events:auto;align-self:flex-end;font-size:12px;background:#0008;color:#fff;border-radius:999px;padding:4px 10px;cursor:pointer}
+@keyframes apEntra{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes apLate{0%,100%{box-shadow:0 10px 30px #0006}50%{box-shadow:0 0 0 3px #F59E0B88,0 10px 30px #0006}}
+#avtira{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;border-radius:14px;padding:9px 14px;margin:0 0 12px;background:linear-gradient(90deg,#F59E0B26,#F59E0B0d);border:1px solid #F59E0B66;font-weight:700;font-size:13.5px}
+#avtira button{width:auto;margin:0;padding:6px 12px;font-size:12.5px}
+@media(max-width:640px){#avpop{top:58px;right:8px;width:calc(100vw - 16px)}}
 </style>
 <div id=fx></div><div id=fxGui><div class=rama></div></div>
 <script>
