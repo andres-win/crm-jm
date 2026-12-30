@@ -227,7 +227,7 @@ function calc(p,fi){if(!p||!fi)return[0,1,2].map(()=>({e:0,v:"",pz:""}));const p
 const ds=(n,k)=>{const u=Math.min(n,pool);if(u<=0||dm<=0)return 0;pool-=u;return t=="p"?u*dly(k)*v/100:u*dm/30};
 return[0,1,2].map(k=>{let b,s;if(e2){b=k?pr:di*dly(0)+pr;s=k?ds(30,k+1):ds(di+30,1)}else{b=k?pr:di*dly(0);s=k?ds(30,k):ds(di,0)}const o=(e2?1:0)+k;return{e:r2(b-s),v:iso(new Date(y,m+o,28)),pz:iso(new Date(y,m+o+1,0))}})}
 /* ---------- CENTRAL · hoja REGISTRO DE VENTAS ---------- */
-const CRM_VER="V187",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
+const CRM_VER="V188",CE={mes:"",est:"",ase:"",q:"",d:null},CEST={instalada:["Instaladas","ok"],programada:["Programadas","pg"],en_proceso:["En proceso","nc"],caida_recuperable:["Recuperables","nc"],caida:["Caídas","bad"]},
 CEAL={asesor_nuevo:"Asesor nuevo",doc_duplicado:"Documento repetido",doc_invalido:"Documento con formato raro",sin_documento:"Venta sin documento",sin_vendedor:"Venta sin vendedor",status_desconocido:"STATUS desconocido",plan_no_reconocido:"Plan no reconocido",precio_distinto:"Precio distinto al oficial",edificio_no_registrado:"Edificio fuera de cobertura",cola_sin_asesores:"Leads en cola sin asesores"};
 function cenSet(k,v){CE[k]=v;if(k=="mes"){CE.est="";CE.ase=""}rd()}
 async function cenRes(id){const{error}=await sb.from("registro_alertas").update({resuelta:true}).eq("id",id);if(error)return alert(error.message);rd()}
@@ -2066,7 +2066,7 @@ function avRd(){const b=document.getElementById("avbox");if(!b)return;const D=AV
  (D.avisos.length?D.avisos.map(a=>`<div class=cd style="border-left:5px solid ${col[a.tipo]||"#8a93b3"};${a.leido?"opacity:.75":""}"><div>${e(a.texto)}</div><small class=mu>${e(new Date(a.creado).toLocaleString("es-PE"))}${a.leido?"":" · nuevo"}</small></div>`).join(""):`<div class=cd><p class=mu style="margin:0">Aún no tienes novedades.</p></div>`)}
 
 /* ---- V172: TODO el CRM separado por GRUPO (GRUPO JM · A&P · DIGITAL) ---- */
-let GRP=null;const GRPS=[["GRUPO JM","GRUPO JM","#0B8F5F"],["EQUIPO A&P","A&P","#2563EB"],["DIGITAL","DIGITAL","#7C3AED"]],GRP_TABS=["Central","Diario","Leads","Embudo","Dashboard","Perfil","Ficha"];
+let GRP=null;const GRPS=[["GRUPO JM","GRUPO JM","#0B8F5F"],["EQUIPO A&P","A&P","#2563EB"],["DIGITAL","DIGITAL","#7C3AED"]],GRP_TABS=["Central","Diario","Leads","Embudo","Dashboard","Perfil","Ficha","Cobranza"];
 const grpBase=g=>g=="EQUIPO A&P"?"AP":g=="DIGITAL"?null:"JM";
 function grpAplica(){const b=grpBase(GRP)||"JM";try{FR.b=b;TR.b=b;RP.b=b;TQX.b=grpBase(GRP)||"";}catch(_){}}
 async function grpIni(){if(EQS){GRP=EQS;grpAplica();return}if(!["admin","jefe","supervisor","back_office","back_data"].includes(rol))return;
@@ -3040,7 +3040,7 @@ const nomC=s=>String(s||"").toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 async function xlsLista(nombre,rows){try{await libs()}catch(_){return msg("No se pudo cargar el lector de Excel. Revisa tu conexión.")}if(!rows.length)return msg("No hay filas para descargar.");const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Datos");XLSX.writeFile(wb,nombre+"_"+T+".xlsx")}
 
 /* ===== V187 · ÁREA DE COBRANZA (lee el Excel COBRANZA - JM; cada gestión queda con usuario y hora) ===== */
-const CBZ={v:"llamar",eq:"",corte:"",estado:"por_cobrar",resp:"",q:"",P:null,L:null};
+const CBZ={v:"central",fecha:"",eq:"",corte:"",estado:"por_cobrar",resp:"",q:"",P:null,L:null};
 const CBZE={pendiente:["Pendiente","#6B7280"],debe:["Debe","#EF4444"],pago:["Pagó","#0B8F5F"],grupo:["Pagó Grupo JM","#2563EB"],baja:["Baja","#6B7280"],compromiso:["Compromiso","#D97706"],no_pagara:["No pagará","#B91C1C"]};
 const CBZR=[["pago","✅ Pagó"],["compromiso","🤝 Compromiso"],["no_pagara","❌ No pagará"],["no_contesta","📵 No contesta"],["buzon","📭 Buzón"],["corta","✂️ Corta"],["volver","🔁 Volver a llamar"],["baja","🚫 Solicita baja"],["reclamo","⚠️ Reclamo"],["grupo","💰 Pagó Grupo JM"]];
 const cbzS=x=>"S/ "+(+x||0).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -3050,16 +3050,51 @@ const cbzCo=c=>{const M=["","ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SET
 const cbzPill=s=>{const x=CBZE[s]||[s,"#6B7280"];return`<span class=cbzp style="--c:${x[1]}">${x[0]}</span>`};
 const cbzRec=n=>["","I","II","III","IV","V","VI"][n]||n;
 async function vCobr(){
- const p=await sb.rpc("cob_panel",{p_equipo:CBZ.eq||null});if(p.error)return`<div class=cd>${e(p.error.message)}</div>`;CBZ.P=p.data;const P=p.data,jefe=P.rol=="jefe";
- const tot=P.cortes.reduce((a,x)=>(a.f+=+x.facturado,a.c+=+x.cobrado,a.p+=+x.por_cobrar,a),{f:0,c:0,p:0});
- const tabs=[["llamar","📞 Por llamar"],["tablero","📊 Tablero"]].concat(jefe?[["super","👀 Supervisión"]]:[]);
- let h=`<div class=cbz><div class="cd cbzh"><div><b>💰 Cobranza</b> <span class=mu>· Excel COBRANZA - JM ${P.sync&&P.sync.en?"actualizado "+cbzF(P.sync.en):"sin leer aún"}</span></div>
-  <div class=cbzt>${tabs.map(([k,l])=>`<button class="${CBZ.v==k?"on":""}" onclick="CBZ.v='${k}';rd()">${l}</button>`).join("")}</div>
-  <div class=cbzt>${[["","Todos"],["GRUPO JM","GRUPO JM"],["EQUIPO A&P","A&P"],["DIGITAL","DIGITAL"]].map(([k,l])=>`<button class="${CBZ.eq==k?"on":""}" onclick="CBZ.eq='${k}';rd()">${l}</button>`).join("")}</div></div>
-  <div class=cbzk><div><small>Facturado</small><b>${cbzS(tot.f)}</b></div><div><small>Cobrado</small><b style="color:#0B8F5F">${cbzS(tot.c)}</b></div><div><small>Por cobrar</small><b style="color:#EF4444">${cbzS(tot.p)}</b></div><div><small>Sin responsable</small><b style="color:${P.sin_responsable?"#D97706":"#0B8F5F"}">${P.sin_responsable}</b></div></div>`;
- if(P.sin_responsable&&jefe)h+=`<div class="cd cbzw">⚠️ ${P.sin_responsable} clientes por cobrar no tienen responsable. Asígnalos por corte en el Tablero${P.staff_cobranza.length?"":" (primero crea usuarios con el rol <b>Cobranza</b> en Usuarios)"}.</div>`;
- if(CBZ.v=="tablero")h+=cbzTablero(P,jefe);else if(CBZ.v=="super"&&jefe)h+=cbzSuper(P);else h+=await cbzLlamar(P,jefe);
+ CBZ.eq=EQS||GRP||"";const eq=CBZ.eq||null;
+ const p=await sb.rpc("cob_panel",{p_equipo:eq});if(p.error)return`<div class=cd>${e(p.error.message)}</div>`;CBZ.P=p.data;const P=p.data,jefe=P.rol=="jefe";
+ if(!["central","reporte","cortes","dash","resumen"].includes(CBZ.v))CBZ.v="central";
+ const tabs=[["central","🏠 Central"],["reporte","📋 Reporte diario"],["cortes","✂️ Cortes"],["dash","📊 Dashboard"],["resumen","👥 Resumen por vendedor"]];
+ const gn=eq?(GRPS.find(g=>g[0]==eq)||[0,eq])[1]:"Todos los canales";
+ let h=`<div class=cbz><div class="cd cbzh"><div><b>💰 Cobranza</b> · <b>${e(gn)}</b> <span class=mu>· Excel COBRANZA - JM ${P.sync&&P.sync.en?"actualizado "+cbzF(P.sync.en):"sin leer aún"} · solo clientes que están en el CRM</span></div>
+  <div class=cbzt>${tabs.map(([k,l])=>`<button class="${CBZ.v==k?"on":""}" onclick="CBZ.v='${k}';rd()">${l}</button>`).join("")}</div></div>`;
+ try{if(CBZ.v=="reporte")h+=await cbzReporte(eq);else if(CBZ.v=="cortes")h+=await cbzCortes(P,jefe,eq);else if(CBZ.v=="dash")h+=await cbzDash(eq);else if(CBZ.v=="resumen")h+=await cbzResumen(eq);else h+=await cbzCentral(P,jefe,eq)}catch(x){h+=`<div class=cd>${e(x.message||x)}</div>`}
  return h+"</div>"}
+const cbzH=t=>new Date(t).toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Lima"});
+async function cbzV(v,o){const r=await sb.rpc("cob_vista",Object.assign({p_vista:v},o||{}));if(r.error)throw r.error;return r.data}
+const cbzPc=(a,b)=>b>0?Math.round(a*100/b):0,cbzBar=p=>`<div class=cbzb><i style="width:${p}%"></i></div><small>${p}%</small>`;
+async function cbzCentral(P,jefe,eq){const K=await cbzV("central",{p_equipo:eq});
+ let h=`<div class=cbzk><div><small>Clientes en cobranza</small><b>${K.clientes}</b></div><div><small>Al día (pagó / Grupo JM)</small><b style="color:#0B8F5F">${K.al_dia}</b></div><div><small>Por cobrar</small><b style="color:#EF4444">${K.por_cobrar}</b></div><div><small>Monto por cobrar</small><b style="color:#EF4444">${cbzS(K.monto_por_cobrar)}</b></div><div><small>Cobrado</small><b style="color:#0B8F5F">${cbzS(K.cobrado)}</b></div><div><small>Sin responsable</small><b style="color:${K.sin_resp?"#D97706":"#0B8F5F"}">${K.sin_resp}</b></div></div>
+ <div class=cbzk><div><small>🔴 3.er recibo por cobrar</small><b>${K.r3}</b></div><div><small>🤝 Compromisos para hoy</small><b>${K.comp_hoy}</b></div><div><small>⏰ 3+ días sin gestión</small><b style="color:${K.sin_tocar?"#EF4444":"inherit"}">${K.sin_tocar}</b></div><div><small>Baja</small><b>${K.baja}</b></div></div>`;
+ if(K.sin_resp&&jefe)h+=`<div class="cd cbzw">⚠️ ${K.sin_resp} clientes por cobrar no tienen responsable. Asígnalos en <b>Cortes</b>${P.staff_cobranza.length?"":" (primero crea usuarios con el rol <b>Cobranza</b> en Usuarios)"}.</div>`;
+ return h+await cbzLlamar(P,jefe)}
+async function cbzReporte(eq){const f=CBZ.fecha||new Date(Date.now()-5*3600e3).toISOString().slice(0,10);const U=await cbzV("reporte",{p_fecha:f,p_equipo:eq});
+ const R=(u,k)=>(u.resultados||{})[k]||0,hh=t=>t?cbzH(t):"—";
+ return`<div class=cd><div class=cbzf><b>Reporte diario por usuario</b><input type=date value="${f}" onchange="CBZ.fecha=this.value;rd()" style="width:auto"><span class=mu>${cbzD(f)} · clic en un usuario para ver número por número</span></div>
+ <div class=tw><table class=cbztb><tr><th>Usuario</th><th>Asignados</th><th>Gestionó</th><th>Llamadas</th><th>WhatsApp</th><th>Pagó</th><th>Compromiso</th><th>No pagará</th><th>No contesta</th><th>Baja</th><th>Cobrado</th><th>1.ª gestión</th><th>Última</th></tr>
+ ${U.map(u=>`<tr style="cursor:pointer" onclick="cbzRepDet('${e(u.usuario)}','${f}')"><td><b>${e(u.usuario)}</b></td><td>${u.asignados}</td><td>${u.gestionados}</td><td>${u.llamadas}</td><td>${u.wsp}</td><td>${R(u,"pago")+R(u,"grupo")}</td><td>${R(u,"compromiso")}</td><td>${R(u,"no_pagara")}</td><td>${R(u,"no_contesta")+R(u,"buzon")}</td><td>${R(u,"baja")}</td><td>${cbzS(u.cobrado)}</td><td>${hh(u.primera)}</td><td>${hh(u.ultima)}</td></tr>`).join("")||`<tr><td colspan=13>Aún no hay usuarios con el rol Cobranza ni gestiones ese día.</td></tr>`}</table></div></div>`}
+async function cbzRepDet(u,f){const L=await cbzV("reporte_det",{p_usr:u,p_fecha:f,p_equipo:CBZ.eq||null}).catch(x=>(alert(x.message),null));if(!L)return;
+ const lab=k=>(CBZR.find(z=>z[0]==k)||[0,(CBZE[k]||[k||"—"])[0]])[1];
+ moDiv("cbzmo",`<div class="cd cbzmo" style="max-width:900px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${e(u)} · ${cbzD(f)}</b><button onclick="document.getElementById('cbzmo').remove()" style="width:auto">✕</button></div>
+ <div class=tw><table class=cbztb><tr><th>Hora</th><th>Cliente</th><th>Corte</th><th>Recibo</th><th>Acción</th><th>Resultado</th><th>Compromiso</th><th>Monto</th><th>Qué dijo</th></tr>
+ ${L.map(g=>`<tr style="cursor:pointer" onclick="cbzFicha(${g.cliente_id})"><td>${cbzH(g.en)}</td><td>${e(g.cliente||"")}<br><small class=mu>${e(g.tel||"")}</small></td><td>${cbzCo(g.corte)}</td><td>${g.recibo_n?cbzRec(g.recibo_n):"—"}</td><td>${g.accion=="whatsapp"?"💬 WhatsApp":g.accion=="llamada"?"📞 Llamada":"📝 Resultado"}</td><td>${e(g.resultado?lab(g.resultado):"—")}</td><td>${g.compromiso?cbzD(g.compromiso):"—"}</td><td>${g.monto?cbzS(g.monto):"—"}</td><td>${e(g.nota||"")}</td></tr>`).join("")||"<tr><td colspan=9>Sin gestiones ese día</td></tr>"}</table></div></div>`)}
+async function cbzCortes(P,jefe,eq){const C=await cbzV("cortes",{p_equipo:eq});
+ return`<div class=cd><b>Cortes C1 – C2 por mes</b> <span class=mu>· C1 = instaladas del 1 al 23 · C2 = del 24 a fin de mes · recibo el 28 de cada mes</span><div class=tw><table class=cbztb><tr><th>Corte</th><th>Recibo</th><th>Clientes</th><th>Pagaron</th><th>Deben</th><th>Baja</th><th>Sin recibo aún</th><th>Cobrado</th><th>Por cobrar</th><th>Al día</th><th>Instaladas CRM</th><th>Faltan en Excel</th><th>Responsable</th></tr>
+ ${C.map(x=>{const pc=cbzPc(x.pagaron,x.pagaron+x.deben);return`<tr><td><b style="cursor:pointer;text-decoration:underline" onclick="CBZ.v='central';CBZ.corte='${x.corte}';CBZ.estado='todos';rd()">${cbzCo(x.corte)}</b></td><td>${x.recibo?cbzRec(x.recibo):"—"}</td><td>${x.clientes}</td><td>${x.pagaron}</td><td style="color:#EF4444">${x.deben}</td><td>${x.baja}</td><td>${x.sin_recibo}</td><td>${cbzS(x.cobrado)}</td><td>${cbzS(x.por_cobrar)}</td><td>${cbzBar(pc)}</td><td>${x.instaladas_crm}</td>
+  <td>${x.faltan_excel?`<b style="color:#D97706;cursor:pointer;text-decoration:underline" onclick="cbzFalta('${x.corte}')">${x.faltan_excel}</b>`:"0"}</td>
+  <td>${jefe?`<select onchange="cbzAsigCorte('${x.corte}',this.value)"><option value="">— sin responsable —</option>${P.staff_cobranza.map(s=>`<option ${s==x.responsable?"selected":""}>${e(s)}</option>`).join("")}</select>`:e(x.responsable||"—")}</td></tr>`}).join("")||"<tr><td colspan=13>Sin datos</td></tr>"}</table></div>
+ <p class=mu style="margin:8px 0 0">Clic en el corte = sus clientes en Central. <b>Faltan en Excel</b> = instaladas en el REGISTRO DE VENTAS que aún no están en el Excel COBRANZA - JM.</p></div>`}
+async function cbzFalta(c){const L=await cbzV("corte_falta",{p_corte:c,p_equipo:CBZ.eq||null}).catch(x=>(alert(x.message),null));if(!L)return;
+ moDiv("cbzmo",`<div class="cd cbzmo" style="max-width:900px"><div style="display:flex;justify-content:space-between;align-items:center"><b>${cbzCo(c)} · ${L.length} instaladas que faltan en el Excel</b><button onclick="document.getElementById('cbzmo').remove()" style="width:auto">✕</button></div>
+ <div class=tw><table class=cbztb><tr><th>Cliente</th><th>Vendedor</th><th>Venta</th><th>Instalación</th><th>Plan</th><th>Distrito</th><th>Campaña</th><th>Tipo de venta</th></tr>
+ ${L.map(r=>`<tr><td>${e(r.cliente||"")}</td><td>${e(r.vendedor||"")}</td><td>${cbzD(r.fecha_registro)}</td><td>${cbzD(r.fecha_inst)}</td><td>${e(r.plan||"")}</td><td>${e(r.distrito||"")}</td><td>${e(r.canal||"")}</td><td>${e(r.campana||"")}</td></tr>`).join("")}</table></div></div>`)}
+async function cbzDash(eq){const[A,D]=await Promise.all([cbzV("dashboard",{}),cbzV("dashboard",{p_equipo:eq})]);
+ const card=(t,L,nm)=>`<div class=cd><b>${t}</b>${L.map(x=>{const pc=cbzPc(x.al_dia,x.n);return`<div style="margin:10px 0 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px"><span><b>${e(nm?nm(x.k):x.k)}</b></span><span class=mu>${x.n} clientes · al día ${x.al_dia} · deben ${x.deben} · ${cbzS(x.monto_deuda)}</span></div>${cbzBar(pc)}</div>`}).join("")||"<p class=mu>Sin datos</p>"}</div>`;
+ return`<div class=cbzg3>${card("Por canal",A.equipo,k=>(GRPS.find(g=>g[0]==k)||[0,k])[1])}${card("Por tipo de campaña",D.canal)}${card("Por tipo de venta",D.tipo)}</div><p class=mu>Barra = % de clientes al día en su recibo vigente. "Por canal" compara los 3 canales; las demás son del canal elegido arriba.</p>`}
+async function cbzResumen(eq){const L=await cbzV("resumen",{p_equipo:eq});const G={};L.forEach(a=>(G[a.equipo]=G[a.equipo]||[]).push(a));
+ const row=(a,b)=>`<tr${b?' style="font-weight:800;background:var(--bg2,rgba(0,0,0,.04))"':""}><td>${b?"TOTAL":e(a.asesor||"")}</td><td>${a.clientes}</td><td style="color:#0B8F5F">${a.pagados}</td><td>${a.grupo}</td><td style="color:#EF4444">${a.por_pagar}</td><td>${a.compromiso}</td><td>${a.no_pagara}</td><td>${a.r3?`<b style="color:#EF4444">${a.r3}</b>`:0}</td><td>${a.baja}</td><td>${cbzS(a.monto_pagado)}</td><td>${cbzS(a.monto_deuda)}</td><td>${cbzBar(cbzPc(a.pagados+a.grupo,a.clientes))}</td></tr>`;
+ const ks=["clientes","pagados","grupo","por_pagar","compromiso","no_pagara","r3","baja","monto_pagado","monto_deuda"];
+ return GRPS.filter(g=>G[g[0]]).map(([k,t,c])=>{const T={};ks.forEach(x=>T[x]=G[k].reduce((s,a)=>s+(+a[x]||0),0));
+  return`<div class=cd><b style="color:${c}">${t}</b> <span class=mu>· ${G[k].length} vendedores</span><div class=tw><table class=cbztb><tr><th>Vendedor</th><th>Clientes</th><th>Pagados</th><th>Pagó Grupo JM</th><th>Por pagar</th><th>Compromiso</th><th>No pagará</th><th>3.er recibo</th><th>Baja</th><th>Monto pagado</th><th>Monto deuda</th><th>Al día</th></tr>${G[k].map(a=>row(a)).join("")}${row(T,1)}</table></div></div>`}).join("")||`<div class=cd>Sin datos</div>`}
 function cbzTablero(P,jefe){const C={};P.cortes.forEach(x=>(C[x.corte]=C[x.corte]||[]).push(x));
  return`<div class=cd><b>Por corte y recibo</b> <span class=mu>· C1 = instaladas del 1 al 23 · C2 = del 24 a fin de mes · recibo el 28 de cada mes</span><div class=tw><table class=cbztb><tr><th>Corte</th><th>Recibo</th><th>Clientes</th><th>Pagó</th><th>Grupo JM</th><th>Debe</th><th>Compromiso</th><th>Pendiente</th><th>Baja</th><th>Facturado</th><th>Cobrado</th><th>Por cobrar</th><th>Avance</th><th>Responsable</th></tr>
  ${Object.keys(C).sort().reverse().map(c=>C[c].sort((a,b)=>b.n-a.n).map((x,i)=>{const pc=x.facturado>0?Math.round(x.cobrado*100/x.facturado):0;
@@ -3722,7 +3757,7 @@ body.fx-fw #fxArb small{background:linear-gradient(90deg,#FDE68A,#F472B6,#A78BFA
 /* V187 Cobranza */
 .cbz .cbzh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .cbzt{display:flex;gap:6px;flex-wrap:wrap}.cbzt button{width:auto;margin:0;padding:6px 12px;font-size:13px;background:var(--bg);color:inherit;border:1px solid var(--ln)}.cbzt button.on{background:#FF7A1A;color:#fff;border-color:#FF7A1A}
-.cbzk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.cbzk>div{background:var(--c);border:1px solid var(--ln);border-radius:14px;padding:12px}.cbzk small{display:block;opacity:.75;font-size:12px}.cbzk b{font-size:22px}
+.cbzg3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.cbzk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.cbzk>div{background:var(--c);border:1px solid var(--ln);border-radius:14px;padding:12px}.cbzk small{display:block;opacity:.75;font-size:12px}.cbzk b{font-size:22px}
 .cbzw{border-left:6px solid #D97706}
 .cbztb{width:100%;font-size:13px}.cbztb td,.cbztb th{padding:6px 8px;white-space:nowrap}.cbztb tr.cbzsub td{opacity:.85}.cbztb select{width:auto;margin:0;padding:4px 6px;font-size:12px}
 .cbzb{height:6px;width:80px;border-radius:4px;background:var(--bg);overflow:hidden;display:inline-block;vertical-align:middle;margin-right:4px}.cbzb i{display:block;height:100%;background:#0B8F5F}
